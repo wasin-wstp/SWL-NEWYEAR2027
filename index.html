@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ รพ.ศรีวิไล 2570</title>
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/GhpDdJ81/Sriwilai-logo-No-BG.png">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <div id="tree-canvas-container"></div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ปุ่มมุมบนขวา: เปิดโหมดจอทีวี, วิธีเล่น & Admin -->
+  <div class="top-right-actions hide-on-tv">
+    <button type="button" class="top-action-btn" onclick="toggleTvMode(true)" title="เปิดโหมดจอทีวี">
+      📺 <span class="btn-label">จอทีวี</span>
+    </button>
+    <button type="button" class="top-action-btn" onclick="openHelpModal()" title="วิธีร่วมสนุก">
+      ❓ <span class="btn-label">วิธีเล่น</span>
+    </button>
+    <button type="button" class="top-action-btn admin-trigger" id="btn-admin-open" onclick="openAdminEntry()" title="สำหรับผู้ดูแลระบบ">
+      🔐 <span class="btn-label">Admin</span>
+    </button>
+  </div>
+
+  <!-- ปุ่มออกจากโหมดจอทีวี -->
+  <button type="button" class="tv-exit-btn" onclick="toggleTvMode(false)" title="ออกจากโหมดจอทีวี">
+    ✕ ออกจากโหมดทีวี
+  </button>
+
+  <!-- แถบหัวเรื่องด้านบนพร้อมโลโก้ รพ.ศรีวิไล + Countdown -->
+  <header class="top-banner">
+    <div class="header-brand">
+      <img src="https://i.postimg.cc/GhpDdJ81/Sriwilai-logo-No-BG.png" alt="โลโก้โรงพยาบาลศรีวิไล" class="hospital-logo">
+      <div class="header-titles">
+        <div class="badge">🎄 MERRY CHRISTMAS & HAPPY NEW YEAR 2027 ✨</div>
+        <h1>สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่</h1>
+        <h2>โรงพยาบาลศรีวิไล ประจำปี 2570</h2>
+      </div>
+    </div>
+    <div class="sub-pills">
+      <span class="stats-pill">🎁 แขวนแล้ว <strong id="ornament-count">0</strong> ชิ้น</span>
+      <span class="countdown-pill" id="countdown-pill">⏳ นับถอยหลังปีใหม่ 2570...</span>
+    </div>
+    <div id="tree-switcher" class="tree-switcher hidden hide-on-tv"></div>
+  </header>
+
+  <!-- กล่อง QR Code มุมขวาล่าง (แสดงเฉพาะโหมด TV) -->
+  <div id="tv-qr-box" class="tv-qr-box hidden">
+    <img id="tv-qr-img" src="" alt="สแกนเพื่อร่วมสนุก">
+    <div>
+      <strong>สแกนร่วมแขวนคำอวยพร!</strong>
+      <span>รพ.ศรีวิไล 2570</span>
+    </div>
+  </div>
+
+  <!-- ปุ่มควบคุมมุมล่าง -->
+  <div class="bottom-controls hide-on-tv">
+    <button class="btn-icon" id="btn-music" onclick="toggleMusicPanel()" title="เลือกเพลงคริสต์มาส / YouTube">🎵</button>
+    <button class="btn-icon" onclick="openSearchModal()" title="ค้นหาชื่อหรือแผนก">🔍</button>
+    <button class="btn-primary pulse-glow" onclick="openDesigner()">✨ ออกแบบและแขวนคำอวยพร</button>
+    <button class="btn-secondary" onclick="randomWish()" title="สุ่มอ่านคำอวยพร">🎲 <span class="hide-xs">สุ่มอ่าน</span></button>
+    <button class="btn-icon" id="btn-autorotate" onclick="toggleAutoRotate()" title="เปิด/ปิดการหมุน">🔄</button>
+  </div>
+
+  <!-- กล่องเลือกเพลงคริสต์มาส & YouTube Mini Player -->
+  <div id="music-panel" class="music-panel hidden">
+    <div class="music-panel-header">
+      <span>🎵 เลือกเพลงประกอบบรรยากาศ</span>
+      <button type="button" class="btn-mini" onclick="toggleMusicPanel()">ย่อเก็บ</button>
+    </div>
+
+    <div class="music-preset-list">
+      <button type="button" class="music-opt active" id="opt-music-off" onclick="stopAllMusic()">🔇 ปิดเพลง</button>
+      <button type="button" class="music-opt" id="opt-music-box" onclick="playMusicBox()">🎹 กล่องดนตรีคริสต์มาส (ในตัว)</button>
+      <button type="button" class="music-opt" id="opt-yt-lisa" onclick="playYouTubeById('DJ4v8fUcTvA', 'opt-yt-lisa')">
+        ▶️ LISA - Christmas Came Early
+      </button>
+    </div>
+
+    <div class="yt-custom-row">
+      <input type="text" id="yt-url-input" placeholder="วางลิงก์ YouTube อื่นๆ ที่นี่...">
+      <button type="button" class="btn-yt-play" onclick="playCustomYouTube()">เล่น</button>
+    </div>
+
+    <div id="yt-player-wrap" class="yt-player-wrap hidden">
+      <iframe id="yt-iframe" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <!-- การ์ดแสดงคำอวยพร -->
+  <div id="wish-card" class="glass-card hidden">
+    <button class="close-btn hide-on-tv" onclick="closeWishCard()">✕</button>
+    <div class="wish-card-header">
+      <div class="wish-badges-group">
+        <span class="wish-badge" id="card-shape-badge">🎄 คำอวยพร</span>
+        <span class="role-badge" id="card-role-badge"></span>
+      </div>
+      <span class="wish-date" id="card-date"></span>
+    </div>
+    <p class="wish-message" id="card-wish"></p>
+    <div class="wish-footer">
+      <div class="wish-author">
+        <strong id="card-name"></strong>
+        <span id="card-dept"></span>
+      </div>
+      <div class="wish-card-actions hide-on-tv">
+        <button type="button" class="btn-like" id="btn-like-wish" onclick="handleLikeCurrentWish()">
+          ❤️ <span id="card-likes-count">0</span>
+        </button>
+        <button type="button" class="btn-share-img" onclick="openCardThemeModal()">
+          📸 เซฟรูปการ์ด
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างการ์ดของขวัญ Lucky Draw -->
+  <div id="lucky-modal" class="modal-overlay hidden">
+    <div class="modal-container lucky-box">
+      <div class="lucky-content">
+        <img src="https://i.postimg.cc/GhpDdJ81/Sriwilai-logo-No-BG.png" alt="รพ.ศรีวิไล" class="lucky-logo">
+        <div class="badge">🎁 ของขวัญปีใหม่ 2570 จาก รพ.ศรีวิไล</div>
+        <h3 id="lucky-title">แขวนคำอวยพรเรียบร้อยแล้ว!</h3>
+        <p id="lucky-sub" class="lucky-sub"></p>
+        <div class="lucky-quote-box">
+          <p id="lucky-quote"></p>
+        </div>
+        <button type="button" class="btn-submit" onclick="closeLuckyModal()">รับพรและดูลูกบอลของฉัน ✨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างเลือกธีมสีการ์ด PNG -->
+  <div id="card-theme-modal" class="modal-overlay hidden">
+    <div class="modal-container theme-modal-box">
+      <div class="modal-header">
+        <h3>🎨 เลือกโทนสีการ์ดคำอวยพร</h3>
+        <button class="close-btn" onclick="closeCardThemeModal()">✕</button>
+      </div>
+      <div class="theme-modal-body">
+        <div class="theme-selector" id="card-theme-options">
+          <button type="button" class="theme-btn active" data-theme="red" onclick="selectCardTheme('red')">
+            <span class="theme-dot" style="background: linear-gradient(135deg, #e63946, #ffd166);"></span>
+            แดงคริสต์มาส
+          </button>
+          <button type="button" class="theme-btn" data-theme="green" onclick="selectCardTheme('green')">
+            <span class="theme-dot" style="background: linear-gradient(135deg, #2d8a61, #ffd166);"></span>
+            เขียวสนทอง
+          </button>
+          <button type="button" class="theme-btn" data-theme="pastel" onclick="selectCardTheme('pastel')">
+            <span class="theme-dot" style="background: linear-gradient(135deg, #ffeed6, #f4a261);"></span>
+            ครีมพาสเทล
+          </button>
+        </div>
+
+        <div class="theme-preview-wrap">
+          <canvas id="card-preview-canvas" width="900" height="1120"></canvas>
+        </div>
+
+        <button type="button" class="btn-submit" onclick="downloadWishCardPNG()">
+          📥 ดาวน์โหลดรูปการ์ด PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างคำแนะนำวิธีร่วมสนุก -->
+  <div id="help-modal" class="modal-overlay hidden">
+    <div class="modal-container help-modal-box">
+      <div class="modal-header">
+        <h3>❓ วิธีร่วมสนุกกิจกรรมต้นคริสต์มาส 3 มิติ</h3>
+        <button class="close-btn" onclick="closeHelpModal()">✕</button>
+      </div>
+      <div class="help-body">
+        <ol class="help-steps">
+          <li><strong>หมุนและซูมต้นไม้ 3 มิติ:</strong> ใช้นิ้วลากเพื่อหมุนดูรอบต้นไม้ และถ่าง/หุบนิ้วเพื่อซูมเข้า-ออก</li>
+          <li><strong>อ่านและส่งหัวใจ:</strong> แตะที่ลูกบอลบนต้นไม้ หรือกดปุ่ม <strong>🎲 สุ่มอ่าน</strong> สามารถกด ❤️ ส่งกำลังใจ และกด <strong>📸 เซฟรูปการ์ด</strong> เลือกธีมสีแชร์ลง LINE ได้</li>
+          <li><strong>ออกแบบและแขวนคำอวยพร:</strong> กดปุ่มสีแดง <strong>✨ ออกแบบและแขวนคำอวยพร</strong> เลือกสถานะ รูปทรง 16 แบบ พื้นผิว สีลวดลาย หรือวาดลายเอง แล้วรับการ์ดของขวัญปีใหม่ 2570</li>
+          <li><strong>เปิดเพลงคลอ:</strong> กดปุ่ม <strong>🎵</strong> มุมล่างซ้ายเพื่อเลือกฟังกล่องดนตรี หรือเปิดเพลงจาก YouTube</li>
+          <li><strong>โหมดเปิดขึ้นจอทีวี:</strong> กดปุ่ม <strong>📺 จอทีวี</strong> มุมบนขวา เพื่อเปิดโชว์คำอวยพรอัตโนมัติพร้อม QR Code</li>
+        </ol>
+        <button type="button" class="btn-submit" onclick="closeHelpModal()">เข้าใจแล้ว เริ่มสนุกเลย! 🎄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่าง Login Admin -->
+  <div id="admin-login-modal" class="modal-overlay hidden">
+    <div class="modal-container admin-login-box">
+      <div class="modal-header">
+        <h3>🔐 เข้าสู่ระบบผู้ดูแล (Admin)</h3>
+        <button class="close-btn" onclick="closeAdminLogin()">✕</button>
+      </div>
+      <div class="admin-login-body">
+        <div class="form-group">
+          <label>ชื่อผู้ใช้ (Username)</label>
+          <input type="text" id="admin-user" placeholder="เช่น admin">
+        </div>
+        <div class="form-group">
+          <label>รหัสผ่าน (Password)</label>
+          <input type="password" id="admin-pass" placeholder="กรอกรหัสผ่าน">
+        </div>
+        <p id="admin-login-error" class="error-text hidden"></p>
+        <button type="button" id="btn-admin-login" class="btn-submit" onclick="submitAdminLogin()">เข้าสู่ระบบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างจัดการคำอวยพร & Dashboard ของ Admin -->
+  <div id="admin-panel-modal" class="modal-overlay hidden">
+    <div class="modal-container admin-panel-box">
+      <div class="modal-header">
+        <div>
+          <h3>🛡️ ระบบจัดการและสรุปผล (Admin)</h3>
+          <small id="admin-welcome-text" class="admin-welcome"></small>
+        </div>
+        <div class="admin-header-btns">
+          <button type="button" class="btn-mini btn-csv" onclick="exportAdminCSV()">📥 ส่งออก CSV</button>
+          <button type="button" class="btn-mini btn-logout" onclick="adminLogout()">ออกจากระบบ</button>
+          <button class="close-btn static-close" onclick="closeAdminPanel()">✕</button>
+        </div>
+      </div>
+      <div class="admin-panel-body">
+        <div class="admin-stats-grid" id="admin-stats-grid"></div>
+        <div class="admin-top-depts" id="admin-top-depts"></div>
+        <input type="text" id="admin-search-input" placeholder="ค้นหาชื่อ, แผนก หรือคำอวยพรเพื่อจัดการ..." oninput="renderAdminList()">
+        <div id="admin-list" class="admin-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างค้นหาชื่อ / แผนก -->
+  <div id="search-modal" class="modal-overlay hidden">
+    <div class="modal-container search-modal-box">
+      <div class="modal-header">
+        <h3>🔍 ค้นหาคำอวยพร (ชื่อ / แผนก / ข้อความ)</h3>
+        <button class="close-btn" onclick="closeSearchModal()">✕</button>
+      </div>
+      <div class="search-body">
+        <input type="text" id="search-input" placeholder="พิมพ์ชื่อ, แผนก (เช่น ER, แล็บ, OPD) หรือคำอวยพร..." oninput="filterOrnaments()">
+        <div id="search-results" class="search-results-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างออกแบบ Christmas Element Baubles -->
+  <div id="designer-modal" class="modal-overlay hidden">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3>🎨 ออกแบบของตกแต่งคริสต์มาสของคุณ</h3>
+        <button class="close-btn" onclick="closeDesigner()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="preview-column">
+          <div class="preview-3d-wrapper">
+            <div id="preview-canvas-container"></div>
+            <span class="preview-hint">🖱️ ลากเพื่อหมุนดู 360°</span>
+          </div>
+
+          <div id="paint-section" class="paint-box hidden">
+            <div class="paint-header">
+              <span>🖌️ วาดลวดลายลงบนของตกแต่ง</span>
+              <button type="button" class="btn-mini" onclick="clearPaintCanvas()">ล้างภาพ</button>
+            </div>
+            <canvas id="paint-canvas" width="256" height="128"></canvas>
+            <div class="paint-tools">
+              <div class="brush-colors" id="brush-colors"></div>
+              <input type="range" id="brush-size" min="2" max="14" value="5" title="ขนาดพู่กัน">
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-column">
+          <div class="form-group">
+            <label>คุณคือ... (เลือกสถานะผู้ร่วมกิจกรรม)</label>
+            <div class="role-selector" id="role-options">
+              <button type="button" class="role-btn active" data-role="staff">🏥 เจ้าหน้าที่ รพ.ศรีวิไล</button>
+              <button type="button" class="role-btn" data-role="public">❤️ ประชาชน / ผู้รับบริการ</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>1. รูปทรง Element Baubles (16 แบบ)</label>
+            <div class="option-grid" id="shape-options">
+              <button type="button" class="opt-btn active" data-shape="bauble">🔴 ลูกบอล</button>
+              <button type="button" class="opt-btn" data-shape="heart">💖 หัวใจ</button>
+              <button type="button" class="opt-btn" data-shape="star">⭐ ดาว 5 แฉก</button>
+              <button type="button" class="opt-btn" data-shape="candycane">🍬 แคนดี้เคน</button>
+              <button type="button" class="opt-btn" data-shape="diamond">💎 คริสตัล</button>
+              <button type="button" class="opt-btn" data-shape="snowglobe">🔮 ลูกแก้วหิมะ</button>
+              <button type="button" class="opt-btn" data-shape="gift">🎁 ของขวัญ</button>
+              <button type="button" class="opt-btn" data-shape="bell">🔔 กระดิ่ง</button>
+              <button type="button" class="opt-btn" data-shape="snowman">⛄ ตุ๊กตาหิมะ</button>
+              <button type="button" class="opt-btn" data-shape="santahat">🎅 หมวกซานต้า</button>
+              <button type="button" class="opt-btn" data-shape="snowflake">❄️ เกล็ดหิมะ</button>
+              <button type="button" class="opt-btn" data-shape="wreath">🎀 พวงมาลัย</button>
+              <button type="button" class="opt-btn" data-shape="stocking">🧦 ถุงเท้า</button>
+              <button type="button" class="opt-btn" data-shape="minitree">🎄 ต้นสนจิ๋ว</button>
+              <button type="button" class="opt-btn" data-shape="moon">🌙 พระจันทร์</button>
+              <button type="button" class="opt-btn" data-shape="hospital">🏥 รพ.ศรีวิไล</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>2. พื้นผิววัสดุ (Finish)</label>
+            <div class="option-row" id="material-options">
+              <button type="button" class="opt-btn active" data-mat="glossy">✨ มันวาว</button>
+              <button type="button" class="opt-btn" data-mat="matte">🎨 เนื้อด้าน</button>
+              <button type="button" class="opt-btn" data-mat="metallic">🪩 เมทัลลิก</button>
+              <button type="button" class="opt-btn" data-mat="glass">🧊 แก้วใส</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>3. ลวดลายตกแต่ง (Pattern)</label>
+            <div class="option-row" id="pattern-options">
+              <button type="button" class="opt-btn active" data-pat="solid">สีพื้น</button>
+              <button type="button" class="opt-btn" data-pat="stripes">ลายทาง</button>
+              <button type="button" class="opt-btn" data-pat="dots">ลายจุด</button>
+              <button type="button" class="opt-btn" data-pat="snow">เกล็ดหิมะ</button>
+              <button type="button" class="opt-btn" data-pat="plaid">ลายสก๊อต</button>
+              <button type="button" class="opt-btn" data-pat="stars">ลายดาว</button>
+              <button type="button" class="opt-btn" data-pat="glitter">✨ กากเพชร</button>
+              <button type="button" class="opt-btn" data-pat="paint">🖌️ วาดเอง</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>4. สีหลัก</label>
+            <div class="color-palette" id="base-colors"></div>
+          </div>
+
+          <div class="form-group hidden" id="pattern-color-group">
+            <label>สีลวดลายตกแต่ง (Pattern Color)</label>
+            <div class="color-palette" id="pattern-colors"></div>
+          </div>
+
+          <div class="form-group">
+            <label>5. ข้อความสั้นๆ บนของตกแต่ง (ไม่บังคับ)</label>
+            <input type="text" id="input-front-text" maxlength="14" placeholder="เช่น รพ.ศรีวิไล 2570">
+          </div>
+
+          <hr class="divider">
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>ชื่อของคุณ (ใส่หรือไม่ใส่ก็ได้)</label>
+              <input type="text" id="input-name" maxlength="40" placeholder="เว้นว่าง = ไม่ระบุชื่อ">
+            </div>
+            <div class="form-group">
+              <label id="label-dept">หน่วยงาน / แผนก (ไม่บังคับ)</label>
+              <input type="text" id="input-dept" maxlength="40" placeholder="เช่น กลุ่มงานเทคนิคฯ / ER">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label id="label-wish">คำอวยพรหรือคำขอพรปีใหม่ 2570 <span class="req">*</span></label>
+            <textarea id="input-wish" rows="3" maxlength="250" placeholder="เขียนคำอวยพรให้เพื่อนร่วมงาน หรือคำขอพรในปีใหม่ 2570..."></textarea>
+          </div>
+
+          <button type="button" id="btn-submit" class="btn-submit" onclick="submitOrnament()">
+            🎄 แขวนขึ้นต้นคริสต์มาสเลย!
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าจอโหลดพร้อมโลโก้ รพ.ศรีวิไล -->
+  <div id="loading-overlay" class="loading-overlay">
+    <img src="https://i.postimg.cc/GhpDdJ81/Sriwilai-logo-No-BG.png" alt="รพ.ศรีวิไล" class="loading-logo">
+    <div class="spinner"></div>
+    <p id="loading-text">กำลังจัดเตรียมต้นคริสต์มาส รพ.ศรีวิไล 2570...</p>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -400,48 +400,230 @@ input:focus, textarea:focus { border-color: var(--gold); }
 .siamsi-actions { display: flex; flex-direction: column; gap: 8px; }
 
 /* ==========================================
-   หน้าต่างโฟโต้บูธ 2570
+   หน้าต่างโฟโต้บูธ 2570 (รองรับ 1 / 2 / 3 ภาพ)
    ========================================== */
-.pb-box { max-width: 460px; max-height: 94vh; }
-.pb-body { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; align-items: center; }
-.pb-stage {
-  position: relative; width: 100%; max-width: 315px; aspect-ratio: 3 / 4;
-  background: #07131d; border-radius: 16px; overflow: hidden;
-  border: 2px solid rgba(255, 209, 102, 0.45); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+.pb-box { max-width: 480px; max-height: 94vh; }
+.pb-body {
+  padding: 12px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  align-items: center;
 }
-#pb-video, #pb-overlay-canvas, #pb-result-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pb-section-label {
+  width: 100%;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  text-align: left;
+  margin-bottom: -4px;
+}
+.pb-layouts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+.pb-camera-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.pb-stage {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 3 / 4;
+  background: #07131d;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 209, 102, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+/* โหมดหลายภาพ: ปรับกรอบกล้องเป็น 4:3 ให้ตรงสัดส่วนช่องสตริป จัดท่าถ่ายง่ายขึ้น */
+.pb-stage.mode-multi {
+  max-width: 360px;
+  aspect-ratio: 4 / 3;
+}
+#pb-video, #pb-overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 #pb-video.mirrored { transform: scaleX(-1); }
 #pb-overlay-canvas { pointer-events: none; z-index: 2; }
-#pb-result-canvas { z-index: 3; }
+
+.pb-shot-badge {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  background: rgba(7, 19, 29, 0.78);
+  border: 1px solid rgba(255, 209, 102, 0.65);
+  color: #ffd166;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 99px;
+  backdrop-filter: blur(6px);
+}
 
 .pb-countdown {
-  position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
-  font-size: 5rem; font-weight: 700; color: #ffd166;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85); background: rgba(0, 0, 0, 0.25);
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 5rem;
+  font-weight: 700;
+  color: #ffd166;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+  background: rgba(0, 0, 0, 0.28);
 }
-.pb-flash { position: absolute; inset: 0; z-index: 6; background: #ffffff; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
-.pb-flash.active { opacity: 0.9; transition: none; }
+.pb-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.pb-flash.active { opacity: 0.92; transition: none; }
 
 .pb-fallback {
-  position: absolute; inset: 0; z-index: 4; background: rgba(7, 19, 29, 0.9);
-  display: flex; flex-direction: column; justify-content: center; align-items: center;
-  gap: 12px; padding: 20px; text-align: center; font-size: 0.85rem; color: #e2e8f0;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgba(7, 19, 29, 0.92);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #e2e8f0;
 }
 
-.pb-templates { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; width: 100%; }
-.pb-controls { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; flex-wrap: wrap; }
+/* แถบแสดงภาพย่อยที่ถ่ายแล้ว */
+.pb-thumbs-bar {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.pb-thumbs-list {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pb-thumb-slot {
+  width: 54px;
+  height: 42px;
+  border-radius: 8px;
+  border: 1px dashed rgba(255, 209, 102, 0.45);
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  overflow: hidden;
+}
+.pb-thumb-slot.filled {
+  border-style: solid;
+  border-color: var(--gold);
+}
+.pb-thumb-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* พื้นที่พรีวิวภาพสตริปที่เสร็จแล้ว */
+.pb-result-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.32);
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+#pb-result-canvas {
+  max-height: 48vh;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  display: block;
+}
+
+.pb-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+.pb-templates .opt-btn {
+  flex: 1 1 30%;
+  font-size: 0.74rem;
+  padding: 6px 6px;
+}
+.pb-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  flex-wrap: wrap;
+}
 .btn-pb-tool {
-  background: rgba(255, 255, 255, 0.1); color: #f8f9fa; border: 1px solid rgba(255, 255, 255, 0.18);
-  padding: 8px 11px; border-radius: 12px; font-size: 0.78rem;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8f9fa;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-size: 0.76rem;
 }
-.btn-pb-tool.active { background: rgba(255, 209, 102, 0.25); border-color: var(--gold); color: var(--gold); }
+.btn-pb-tool.active {
+  background: rgba(255, 209, 102, 0.25);
+  border-color: var(--gold);
+  color: var(--gold);
+}
 .btn-pb-shutter {
-  width: 56px; height: 56px; border-radius: 50%;
-  background: linear-gradient(135deg, #e63946, #c1121f); border: 4px solid #ffffff;
-  color: #ffffff; font-size: 1.45rem; box-shadow: 0 6px 18px rgba(230, 57, 70, 0.55);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e63946, #c1121f);
+  border: 4px solid #ffffff;
+  color: #ffffff;
+  font-size: 1.45rem;
+  box-shadow: 0 6px 18px rgba(230, 57, 70, 0.55);
 }
+.btn-pb-shutter:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-pb-shutter:active { transform: scale(0.92); }
-#pb-result-controls { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+#pb-result-controls {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+}
 
 /* หน้าจอโหลด */
 .loading-overlay {

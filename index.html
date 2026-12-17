@@ -14,6 +14,16 @@
   <div id="tree-canvas-container"></div>
   <canvas id="confetti-canvas"></canvas>
 
+  <!-- ปุ่มกิจกรรมเสริมมุมบนซ้าย: เสี่ยงเซียมซี & โฟโต้บูธ -->
+  <div class="top-left-actions hide-on-tv">
+    <button type="button" class="top-action-btn fun-btn" onclick="openSiamsiModal()" title="เสี่ยงเซียมซี 2570">
+      🎋 <span>เซียมซี</span>
+    </button>
+    <button type="button" class="top-action-btn fun-btn" onclick="openPhotoBooth()" title="โฟโต้บูธถ่ายภาพปีใหม่">
+      📸 <span>โฟโต้บูธ</span>
+    </button>
+  </div>
+
   <!-- ปุ่มมุมบนขวา: เปิดโหมดจอทีวี, วิธีเล่น & Admin -->
   <div class="top-right-actions hide-on-tv">
     <button type="button" class="top-action-btn" onclick="toggleTvMode(true)" title="เปิดโหมดจอทีวี">
@@ -184,8 +194,8 @@
           <li><strong>หมุนและซูมต้นไม้ 3 มิติ:</strong> ใช้นิ้วลากเพื่อหมุนดูรอบต้นไม้ และถ่าง/หุบนิ้วเพื่อซูมเข้า-ออก</li>
           <li><strong>อ่านและส่งหัวใจ:</strong> แตะที่ลูกบอลบนต้นไม้ หรือกดปุ่ม <strong>🎲 สุ่มอ่าน</strong> สามารถกด ❤️ ส่งกำลังใจ และกด <strong>📸 เซฟรูปการ์ด</strong> เลือกธีมสีแชร์ลง LINE ได้</li>
           <li><strong>ออกแบบและแขวนคำอวยพร:</strong> กดปุ่มสีแดง <strong>✨ ออกแบบและแขวนคำอวยพร</strong> เลือกสถานะ รูปทรง 16 แบบ พื้นผิว สีลวดลาย หรือวาดลายเอง แล้วรับการ์ดของขวัญปีใหม่ 2570</li>
-          <li><strong>เปิดเพลงคลอ:</strong> กดปุ่ม <strong>🎵</strong> มุมล่างซ้ายเพื่อเลือกฟังกล่องดนตรี หรือเปิดเพลงจาก YouTube</li>
-          <li><strong>โหมดเปิดขึ้นจอทีวี:</strong> กดปุ่ม <strong>📺 จอทีวี</strong> มุมบนขวา เพื่อเปิดโชว์คำอวยพรอัตโนมัติพร้อม QR Code</li>
+          <li><strong>เสี่ยงเซียมซี & โฟโต้บูธ:</strong> กดปุ่ม <strong>🎋 เซียมซี</strong> และ <strong>📸 โฟโต้บูธ</strong> มุมบนซ้าย เพื่อเสี่ยงทายดวงปี 2570 หรือถ่ายภาพคู่กรอบคริสต์มาส รพ.ศรีวิไล</li>
+          <li><strong>เปิดเพลงคลอ & จอทีวี:</strong> กดปุ่ม <strong>🎵</strong> มุมล่างซ้ายเพื่อเลือกฟังเพลงจาก YouTube และกด <strong>📺 จอทีวี</strong> มุมบนขวาสำหรับเปิดโชว์ขึ้นหน้าจอใหญ่</li>
         </ol>
         <button type="button" class="btn-submit" onclick="closeHelpModal()">เข้าใจแล้ว เริ่มสนุกเลย! 🎄</button>
       </div>
@@ -371,6 +381,100 @@
             🎄 แขวนขึ้นต้นคริสต์มาสเลย!
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างกิจกรรมเสี่ยงเซียมซี 2570 -->
+  <div id="siamsi-modal" class="modal-overlay hidden">
+    <div class="modal-container siamsi-box">
+      <div class="modal-header">
+        <h3>🎋 เสี่ยงเซียมซีปีใหม่ 2570 รพ.ศรีวิไล</h3>
+        <button class="close-btn" onclick="closeSiamsiModal()">✕</button>
+      </div>
+
+      <div class="siamsi-body">
+        <div id="siamsi-cup-stage" class="siamsi-stage">
+          <div id="siamsi-cup" class="siamsi-cup">
+            <div class="siamsi-sticks">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="siamsi-cylinder">
+              <div class="siamsi-label">เซียมซี<br>๒๕๗๐</div>
+            </div>
+          </div>
+          <p id="siamsi-status-text" class="siamsi-hint">ตั้งจิตอธิษฐานถึงปีใหม่ 2570 แล้วกดเขย่าได้เลยครับ ✨</p>
+          <button type="button" id="btn-shake-siamsi" class="btn-siamsi-shake" onclick="shakeSiamsi()">
+            🎋 เขย่ากระบอกเซียมซี!
+          </button>
+        </div>
+
+        <div id="siamsi-result-stage" class="siamsi-result hidden">
+          <div class="siamsi-paper">
+            <div class="siamsi-paper-top">
+              <span class="siamsi-num-badge" id="siamsi-num">ใบที่ 1</span>
+              <span class="siamsi-level" id="siamsi-level">⭐⭐⭐⭐⭐</span>
+            </div>
+            <h4 id="siamsi-title"></h4>
+            <p id="siamsi-desc" class="siamsi-desc"></p>
+            <div class="siamsi-meta">
+              <span>🎨 สีมงคล: <strong id="siamsi-color"></strong></span>
+              <span>🍀 เลขนำโชค: <strong id="siamsi-luckynum"></strong></span>
+            </div>
+          </div>
+
+          <div class="siamsi-actions">
+            <button type="button" class="btn-submit" onclick="downloadSiamsiPNG()">📥 เซฟใบเซียมซี (PNG)</button>
+            <button type="button" class="btn-secondary-dark" onclick="resetSiamsi()">🔄 เสี่ยงอีกครั้ง</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างโฟโต้บูธคริสต์มาส & ปีใหม่ 2570 -->
+  <div id="photobooth-modal" class="modal-overlay hidden">
+    <div class="modal-container pb-box">
+      <div class="modal-header">
+        <h3>📸 โฟโต้บูธ รพ.ศรีวิไล 2570</h3>
+        <button class="close-btn" onclick="closePhotoBooth()">✕</button>
+      </div>
+
+      <div class="pb-body">
+        <div class="pb-stage">
+          <video id="pb-video" autoplay playsinline muted></video>
+          <canvas id="pb-overlay-canvas" width="900" height="1200"></canvas>
+          <canvas id="pb-result-canvas" width="900" height="1200" class="hidden"></canvas>
+          <div id="pb-countdown" class="pb-countdown hidden">3</div>
+          <div id="pb-flash" class="pb-flash"></div>
+          <div id="pb-fallback" class="pb-fallback hidden">
+            <p id="pb-fallback-msg">ไม่สามารถเปิดกล้องได้ หรือยังไม่ได้อนุญาตสิทธิ์กล้อง</p>
+            <button type="button" class="btn-submit" onclick="document.getElementById('pb-file-input').click()">
+              🖼️ เลือกรูปจากเครื่องแทน
+            </button>
+          </div>
+        </div>
+
+        <div class="pb-templates" id="pb-template-options">
+          <button type="button" class="opt-btn active" data-frame="classic" onclick="selectPbFrame('classic')">🎄 แดงคริสต์มาส</button>
+          <button type="button" class="opt-btn" data-frame="gold2570" onclick="selectPbFrame('gold2570')">✨ ทองปีใหม่ 2570</button>
+          <button type="button" class="opt-btn" data-frame="polaroid" onclick="selectPbFrame('polaroid')">📷 โพลารอยด์</button>
+          <button type="button" class="opt-btn" data-frame="santa" onclick="selectPbFrame('santa')">🎅 ซานต้าเขียวสน</button>
+        </div>
+
+        <div id="pb-live-controls" class="pb-controls">
+          <button type="button" class="btn-pb-tool" onclick="switchPbCamera()" title="สลับกล้องหน้า/หลัง">🔄 สลับกล้อง</button>
+          <button type="button" class="btn-pb-tool" id="btn-pb-timer" onclick="togglePbTimer()" title="ตั้งเวลาถ่าย 3 วินาที">⏱️ 3วิ: ปิด</button>
+          <button type="button" class="btn-pb-shutter" onclick="triggerPbCapture()" title="ถ่ายภาพ">📸</button>
+          <button type="button" class="btn-pb-tool" onclick="document.getElementById('pb-file-input').click()" title="เลือกรูปจากเครื่อง">🖼️ รูปในเครื่อง</button>
+        </div>
+
+        <div id="pb-result-controls" class="pb-controls hidden">
+          <button type="button" class="btn-secondary-dark" onclick="retakePbPhoto()">🔄 ถ่ายใหม่</button>
+          <button type="button" class="btn-submit" onclick="downloadPbPhoto()">📥 บันทึกรูป PNG</button>
+        </div>
+
+        <input type="file" id="pb-file-input" accept="image/*" class="hidden" onchange="handlePbFileUpload(event)">
       </div>
     </div>
   </div>

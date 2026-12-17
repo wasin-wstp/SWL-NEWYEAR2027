@@ -129,7 +129,8 @@ function toggleTvMode(enable) {
 
   if (isTvMode) {
     closeDesigner(); closeSearchModal(); closeHelpModal();
-    closeAdminLogin(); closeAdminPanel(); closeLuckyModal(); closeCardThemeModal();
+    closeAdminLogin(); closeAdminPanel(); closeLuckyModal();
+    closeCardThemeModal(); closeSiamsiModal(); closePhotoBooth();
 
     const musicPanel = document.getElementById('music-panel');
     if (musicPanel && !musicPanel.classList.contains('hidden')) {
@@ -1347,4 +1348,514 @@ async function submitOrnament() {
     btn.disabled = false; btn.textContent = '🎄 แขวนขึ้นต้นคริสต์มาสเลย!';
     alert('เกิดข้อผิดพลาด: ' + err.message);
   }
+}
+
+// ==========================================
+// 7. กิจกรรมเสี่ยงเซียมซีปีใหม่ 2570
+// ==========================================
+const SIAMSI_LIST = [
+  { num: 1, level: 'มหาเฮง ⭐⭐⭐⭐⭐', title: 'ปีทองของชีวิต งานปัง เงินไหลมาเทมา', desc: 'ปี 2570 ดวงการงานโดดเด่นเป็นพิเศษ มีผู้ใหญ่เมตตา สนับสนุนเต็มที่ เวรไม่หนัก โบนัสและโชคลาภวิ่งเข้าหาแบบไม่ทันตั้งตัว', color: 'แดง–ทอง', lucky: '27, 70' },
+  { num: 2, level: 'เฮงมาก ⭐⭐⭐⭐⭐', title: 'สุขภาพแข็งแรง รอยยิ้มสดใสตลอดปี', desc: 'โรคภัยไข้เจ็บไม่กล้าเฉียดใกล้ พลังงานเต็มร้อยทุกเช้า คนรอบข้างใจดี ทำงานร่วมกับใครก็ราบรื่นเหมือนมีผู้ช่วยวิเศษ', color: 'เขียวเหนี่ยวทรัพย์', lucky: '09, 59' },
+  { num: 3, level: 'ดีเยี่ยม ⭐⭐⭐⭐', title: 'ดวงเวรเบา คนไข้น่ารัก เพื่อนร่วมงานแสนดี', desc: 'คำอธิษฐานเรื่องความสงบสุขจะเป็นจริง! อะไรที่เคยตึงเครียดจะคลี่คลาย งานที่คั่งค้างจะจบลงด้วยดีแบบงดงาม', color: 'ฟ้าพาสเทล', lucky: '14, 45' },
+  { num: 4, level: 'มหาเฮง ⭐⭐⭐⭐⭐', title: 'มีเกณฑ์ได้ลาภลอย หรือของขวัญถูกใจ', desc: 'เตรียมเปิดกระเป๋ารับทรัพย์! มีเกณฑ์ได้รับโชคจากคนใกล้ตัว หรือได้ของรางวัลใหญ่จากกิจกรรมต้นปี 2570', color: 'เหลืองทอง', lucky: '88, 25' },
+  { num: 5, level: 'ดีมาก ⭐⭐⭐⭐', title: 'ความรักอบอุ่น ครอบครัวเป็นสุข', desc: 'คนมีคู่จะเข้าใจกันมากขึ้น มีทริปหวานๆ ร่วมกัน ส่วนคนโสดเตรียมตัวให้ดี อาจมีคนน่ารักเข้ามาทักทายในที่ทำงานหรือระหว่างเดินทาง', color: 'ชมพูโรสโกลด์', lucky: '22, 68' },
+  { num: 6, level: 'เฮงสุดๆ ⭐⭐⭐⭐⭐', title: 'คิดสิ่งใดสมปรารถนาทุกประการ', desc: 'ปี 2570 เป็นจังหวะฟ้าเปิด แผนที่ตั้งใจไว้ไม่ว่าเรื่องงาน การเรียนต่อ หรือการเก็บเงิน จะสำเร็จเกินความคาดหมาย', color: 'ขาวมุก', lucky: '01, 99' },
+  { num: 7, level: 'ดีมาก ⭐⭐⭐⭐', title: 'การเงินคล่องมือ มีเงินเก็บเป็นกอบเป็นกำ', desc: 'รายจ่ายจุกจิกจะลดลง รายรับพิเศษจะเพิ่มขึ้น วางแผนเก็บเงินปี 2570 ได้ตามเป้า มีเงินเหลือไปเที่ยวพักผ่อนสบายใจ', color: 'เขียวมรกต', lucky: '36, 78' },
+  { num: 8, level: 'ดีเยี่ยม ⭐⭐⭐⭐⭐', title: 'เสน่ห์เมตตามหานิยม ใครเห็นก็เอ็นดู', desc: 'คำพูดของคุณในปี 2570 จะมีพลังและสร้างรอยยิ้มให้ผู้คน ติดต่อประสานงานเรื่องใดก็ผ่านฉลุยไร้ดราม่า', color: 'ส้มพีช', lucky: '15, 51' },
+  { num: 9, level: 'ดีมาก ⭐⭐⭐⭐', title: 'ชีพจรลงเท้า ได้เที่ยวเปิดหูเปิดตา', desc: 'ปีนี้จะได้พักผ่อนชาร์จแบตอย่างคุ้มค่า มีโอกาสได้ไปสถานที่สวยๆ ที่อยากไปมานาน พร้อมได้รูปสวยๆ กลับมาเพียบ', color: 'น้ำเงินกรมท่า', lucky: '19, 64' },
+  { num: 10, level: 'มหาเฮง ⭐⭐⭐⭐⭐', title: 'ปัดเป่าอุปสรรค พลิกเรื่องยากเป็นเรื่องง่าย', desc: 'ปัญหาที่เคยกวนใจในปีเก่าจะหายไปเหมือนหิมะละลาย ปี 2570 จะเริ่มต้นใหม่ด้วยความเบาสบายและข่าวดีตั้งแต่ต้นปี', color: 'ม่วงลาเวนเดอร์', lucky: '07, 77' },
+  { num: 11, level: 'ดีมาก ⭐⭐⭐⭐', title: 'ไอเดียบรรเจิด สร้างผลงานเข้าตา', desc: 'ความคิดสร้างสรรค์พุ่งพล่าน มีโอกาสได้ริเริ่มสิ่งใหม่ๆ ที่ช่วยให้ทีมทำงานง่ายขึ้น และได้รับคำชื่นชมอย่างล้นหลาม', color: 'เหลืองมัสตาร์ด', lucky: '24, 42' },
+  { num: 12, level: 'เฮงมาก ⭐⭐⭐⭐⭐', title: 'กัลยาณมิตรหนุนนำ ไม่เคยเดินลำพัง', desc: 'ไม่ว่าจะเจอภารกิจไหนจะมีทีมที่น่ารักคอยซัพพอร์ตเสมอ ได้มิตรภาพดีๆ ที่พร้อมลุยและหัวเราะไปด้วยกันตลอดปี 2570', color: 'เขียวมินต์', lucky: '11, 33' },
+  { num: 13, level: 'ดีเยี่ยม ⭐⭐⭐⭐', title: 'อิ่มท้อง อิ่มใจ มีของอร่อยกินตลอดปี', desc: 'ดวงสายกินมาแรง! มักมีคนซื้อขนมหรือชวนไปเลี้ยงของอร่อยบ่อยๆ จิตใจเบิกบาน แต่แอบกระซิบว่าออกกำลังกายเบาๆ ควบคู่ด้วยจะเพอร์เฟกต์มาก', color: 'ครีมวานิลลา', lucky: '05, 55' },
+  { num: 14, level: 'มหาเฮง ⭐⭐⭐⭐⭐', title: 'ก้าวหน้าในหน้าที่การงานอย่างมั่นคง', desc: 'ความขยันและความทุ่มเทที่ผ่านมาจะผลิดอกออกผลในปี 2570 มีโอกาสดีๆ ด้านการเติบโตและผลตอบแทนที่คุ้มค่าเข้ามาหา', color: 'แดงเบอร์กันดี', lucky: '18, 81' },
+  { num: 15, level: 'ดีมาก ⭐⭐⭐⭐', title: 'ใจนิ่ง มีสติ รับมือได้ทุกสถานการณ์', desc: 'ปี 2570 คุณจะค้นพบสมดุลระหว่างงานและการพักผ่อน (Work-Life Balance) หลับสบาย ตื่นมาสดชื่น และมีความสุขกับเรื่องเล็กๆ รอบตัว', color: 'เทาเงิน', lucky: '20, 70' },
+  { num: 16, level: 'เฮงระดับตำนาน ⭐⭐⭐⭐⭐', title: 'พรวิเศษครบทุกด้าน ทั้งงาน เงิน ความรัก สุขภาพ', desc: 'ใบเซียมซีระดับแรร์! ปี 2570 จะเป็นปีที่คุณหันกลับมามองแล้วยิ้มภูมิใจกับตัวเองที่สุด ขอให้ความสุขอยู่กับคุณทุกวันครับ', color: 'ทองประกาย', lucky: '70, 90' }
+];
+
+let currentSiamsi = null;
+
+function openSiamsiModal() {
+  closeWishCard();
+  resetSiamsi();
+  document.getElementById('siamsi-modal').classList.remove('hidden');
+}
+
+function closeSiamsiModal() {
+  const el = document.getElementById('siamsi-modal');
+  if (el) el.classList.add('hidden');
+}
+
+function resetSiamsi() {
+  const cup = document.getElementById('siamsi-cup');
+  const btn = document.getElementById('btn-shake-siamsi');
+  if (cup) cup.classList.remove('shaking');
+  if (btn) { btn.disabled = false; btn.textContent = '🎋 เขย่ากระบอกเซียมซี!'; }
+  const statusEl = document.getElementById('siamsi-status-text');
+  if (statusEl) statusEl.textContent = 'ตั้งจิตอธิษฐานถึงปีใหม่ 2570 แล้วกดเขย่าได้เลยครับ ✨';
+  document.getElementById('siamsi-cup-stage').classList.remove('hidden');
+  document.getElementById('siamsi-result-stage').classList.add('hidden');
+}
+
+function playSiamsiRattle() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    for (let i = 0; i < 6; i++) {
+      const t = audioCtx.currentTime + i * 0.14;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(240 + (i % 3) * 90, t);
+      gain.gain.setValueAtTime(0.06, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.09);
+    }
+  } catch (e) {}
+}
+
+function shakeSiamsi() {
+  const cup = document.getElementById('siamsi-cup');
+  const btn = document.getElementById('btn-shake-siamsi');
+  const statusEl = document.getElementById('siamsi-status-text');
+  if (!cup || !btn) return;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังเขย่าเสี่ยงทาย...';
+  if (statusEl) statusEl.textContent = 'กำลังเสี่ยงทายใบเซียมซีปีใหม่ 2570...';
+  cup.classList.add('shaking');
+  playSiamsiRattle();
+
+  setTimeout(function() {
+    cup.classList.remove('shaking');
+    currentSiamsi = SIAMSI_LIST[Math.floor(Math.random() * SIAMSI_LIST.length)];
+
+    document.getElementById('siamsi-num').textContent = 'เซียมซีใบที่ ' + currentSiamsi.num;
+    document.getElementById('siamsi-level').textContent = currentSiamsi.level;
+    document.getElementById('siamsi-title').textContent = currentSiamsi.title;
+    document.getElementById('siamsi-desc').textContent = currentSiamsi.desc;
+    document.getElementById('siamsi-color').textContent = currentSiamsi.color;
+    document.getElementById('siamsi-luckynum').textContent = currentSiamsi.lucky;
+
+    document.getElementById('siamsi-cup-stage').classList.add('hidden');
+    document.getElementById('siamsi-result-stage').classList.remove('hidden');
+    launchConfetti();
+  }, 1150);
+}
+
+function downloadSiamsiPNG() {
+  if (!currentSiamsi) return;
+  const s = currentSiamsi;
+  const canvas = document.createElement('canvas');
+  canvas.width = 900; canvas.height = 1200;
+  const ctx = canvas.getContext('2d');
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function paint(logoImg) {
+    const grad = ctx.createLinearGradient(0, 0, 900, 1200);
+    grad.addColorStop(0, '#d62828'); grad.addColorStop(0.5, '#b5172a'); grad.addColorStop(1, '#800f2f');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 900, 1200);
+
+    roundRect(36, 36, 828, 1128, 32); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; ctx.stroke();
+    roundRect(52, 52, 796, 1096, 24); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(450, 140, 68, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4; ctx.stroke();
+    if (logoImg) { try { ctx.drawImage(logoImg, 396, 86, 108, 108); } catch (e) {} }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff3b0'; ctx.font = 'bold 34px Prompt, sans-serif';
+    ctx.fillText('🎋 เซียมซีมงคลปีใหม่ 2570 🎋', 450, 260);
+    ctx.fillStyle = '#ffffff'; ctx.font = '500 24px Prompt, sans-serif';
+    ctx.fillText('โรงพยาบาลศรีวิไล', 450, 300);
+
+    roundRect(80, 345, 740, 660, 28); ctx.fillStyle = '#fffdf5'; ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.stroke();
+
+    roundRect(300, 322, 300, 48, 24); ctx.fillStyle = '#1b8a5a'; ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px Prompt, sans-serif';
+    ctx.fillText('ใบที่ ' + s.num + ' • ' + s.level.split(' ')[0], 450, 354);
+
+    ctx.fillStyle = '#f59e0b'; ctx.font = '28px sans-serif';
+    ctx.fillText(s.level.split(' ')[1] || '⭐⭐⭐⭐⭐', 450, 422);
+
+    ctx.fillStyle = '#c1121f'; ctx.font = 'bold 34px Prompt, sans-serif';
+    const titleLines = wrapThaiText(ctx, s.title, 640);
+    titleLines.forEach(function(l, idx) { ctx.fillText(l, 450, 490 + idx * 46); });
+
+    ctx.fillStyle = '#1e293b'; ctx.font = '400 28px Prompt, sans-serif';
+    const descLines = wrapThaiText(ctx, s.desc, 640);
+    const descStart = 595 + (titleLines.length - 1) * 35;
+    descLines.forEach(function(l, idx) { ctx.fillText(l, 450, descStart + idx * 44); });
+
+    roundRect(120, 885, 660, 82, 18); ctx.fillStyle = '#fff3d6'; ctx.fill();
+    ctx.fillStyle = '#1d3557'; ctx.font = 'bold 24px Prompt, sans-serif';
+    ctx.fillText('🎨 สีมงคล: ' + s.color + '     |     🍀 เลขนำโชค: ' + s.lucky, 450, 934);
+
+    ctx.fillStyle = '#fff3b0'; ctx.font = '22px Prompt, sans-serif';
+    ctx.fillText('✨ สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ รพ.ศรีวิไล 2570 ✨', 450, 1085);
+
+    const link = document.createElement('a');
+    link.download = 'SWL-Siamsi-2570-No' + s.num + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  if (cachedLogoImg) paint(cachedLogoImg);
+  else {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = function() { cachedLogoImg = img; paint(img); };
+    img.onerror = function() { paint(null); };
+    img.src = LOGO_URL;
+  }
+}
+
+// ==========================================
+// 8. กิจกรรมโฟโต้บูธคริสต์มาส & ปีใหม่ 2570
+// ==========================================
+let pbStream = null;
+let pbFacingMode = 'user';
+let pbSelectedFrame = 'classic';
+let pbTimerEnabled = false;
+let pbCapturedSource = null;
+let pbIsCounting = false;
+
+function openPhotoBooth() {
+  closeWishCard();
+  pbCapturedSource = null;
+  document.getElementById('pb-result-canvas').classList.add('hidden');
+  document.getElementById('pb-result-controls').classList.add('hidden');
+  document.getElementById('pb-live-controls').classList.remove('hidden');
+  document.getElementById('pb-fallback').classList.add('hidden');
+  document.getElementById('photobooth-modal').classList.remove('hidden');
+
+  drawPbOverlayPreview();
+  startPbCamera();
+}
+
+function closePhotoBooth() {
+  stopPbCamera();
+  pbCapturedSource = null;
+  pbIsCounting = false;
+  const el = document.getElementById('photobooth-modal');
+  if (el) el.classList.add('hidden');
+}
+
+function stopPbCamera() {
+  if (pbStream) {
+    pbStream.getTracks().forEach(function(t) { t.stop(); });
+    pbStream = null;
+  }
+  const video = document.getElementById('pb-video');
+  if (video) video.srcObject = null;
+}
+
+async function startPbCamera() {
+  stopPbCamera();
+  const video = document.getElementById('pb-video');
+  const fallback = document.getElementById('pb-fallback');
+  const fallbackMsg = document.getElementById('pb-fallback-msg');
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    fallbackMsg.textContent = 'เบราว์เซอร์นี้ไม่รองรับการเปิดกล้อง กรุณาเลือกรูปจากเครื่องแทนครับ';
+    fallback.classList.remove('hidden');
+    return;
+  }
+
+  try {
+    pbStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: pbFacingMode, width: { ideal: 1080 }, height: { ideal: 1440 } },
+      audio: false
+    });
+    video.srcObject = pbStream;
+    video.classList.toggle('mirrored', pbFacingMode === 'user');
+    fallback.classList.add('hidden');
+    await video.play();
+  } catch (err) {
+    console.warn('Camera error:', err);
+    fallbackMsg.textContent = 'ไม่สามารถเข้าถึงกล้องได้ (หรือยังไม่ได้อนุญาต) สามารถเลือกรูปจากเครื่องมาใส่กรอบแทนได้ครับ';
+    fallback.classList.remove('hidden');
+  }
+}
+
+function switchPbCamera() {
+  pbFacingMode = pbFacingMode === 'user' ? 'environment' : 'user';
+  startPbCamera();
+}
+
+function togglePbTimer() {
+  pbTimerEnabled = !pbTimerEnabled;
+  const btn = document.getElementById('btn-pb-timer');
+  if (btn) {
+    btn.textContent = pbTimerEnabled ? '⏱️ 3วิ: เปิด' : '⏱️ 3วิ: ปิด';
+    btn.classList.toggle('active', pbTimerEnabled);
+  }
+}
+
+function selectPbFrame(frameKey) {
+  pbSelectedFrame = frameKey;
+  document.querySelectorAll('#pb-template-options .opt-btn').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.frame === frameKey);
+  });
+  drawPbOverlayPreview();
+  if (pbCapturedSource) renderPbFinalCanvas();
+}
+
+function drawPbOverlayPreview() {
+  const overlay = document.getElementById('pb-overlay-canvas');
+  if (!overlay) return;
+  const ctx = overlay.getContext('2d');
+  ctx.clearRect(0, 0, 900, 1200);
+  drawPhotoBoothFrame(ctx, pbSelectedFrame, cachedLogoImg);
+
+  if (!cachedLogoImg) {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = function() {
+      cachedLogoImg = img;
+      ctx.clearRect(0, 0, 900, 1200);
+      drawPhotoBoothFrame(ctx, pbSelectedFrame, img);
+      if (pbCapturedSource) renderPbFinalCanvas();
+    };
+    img.src = LOGO_URL;
+  }
+}
+
+function triggerPbCapture() {
+  const video = document.getElementById('pb-video');
+  if (!pbStream || !video || video.readyState < 2) {
+    document.getElementById('pb-file-input').click();
+    return;
+  }
+  if (pbIsCounting) return;
+
+  if (!pbTimerEnabled) {
+    captureFromVideo();
+    return;
+  }
+
+  pbIsCounting = true;
+  const cd = document.getElementById('pb-countdown');
+  let count = 3;
+  cd.textContent = count;
+  cd.classList.remove('hidden');
+
+  const timer = setInterval(function() {
+    count--;
+    if (count > 0) {
+      cd.textContent = count;
+    } else {
+      clearInterval(timer);
+      cd.classList.add('hidden');
+      pbIsCounting = false;
+      captureFromVideo();
+    }
+  }, 1000);
+}
+
+function captureFromVideo() {
+  const video = document.getElementById('pb-video');
+  const rawCanvas = document.createElement('canvas');
+  rawCanvas.width = 900; rawCanvas.height = 1200;
+  const rctx = rawCanvas.getContext('2d');
+
+  const flash = document.getElementById('pb-flash');
+  if (flash) {
+    flash.classList.add('active');
+    setTimeout(function() { flash.classList.remove('active'); }, 180);
+  }
+
+  rctx.save();
+  if (pbFacingMode === 'user') {
+    rctx.translate(900, 0);
+    rctx.scale(-1, 1);
+  }
+  drawCoverMedia(rctx, video, video.videoWidth || 900, video.videoHeight || 1200, 900, 1200);
+  rctx.restore();
+
+  pbCapturedSource = rawCanvas;
+  showPbResultMode();
+}
+
+function handlePbFileUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const rawCanvas = document.createElement('canvas');
+      rawCanvas.width = 900; rawCanvas.height = 1200;
+      const rctx = rawCanvas.getContext('2d');
+      drawCoverMedia(rctx, img, img.width, img.height, 900, 1200);
+      pbCapturedSource = rawCanvas;
+      showPbResultMode();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function drawCoverMedia(ctx, media, srcW, srcH, dstW, dstH) {
+  const srcRatio = srcW / srcH;
+  const dstRatio = dstW / dstH;
+  let sx = 0, sy = 0, sw = srcW, sh = srcH;
+  if (srcRatio > dstRatio) {
+    sw = srcH * dstRatio;
+    sx = (srcW - sw) / 2;
+  } else {
+    sh = srcW / dstRatio;
+    sy = (srcH - sh) / 2;
+  }
+  ctx.drawImage(media, sx, sy, sw, sh, 0, 0, dstW, dstH);
+}
+
+function showPbResultMode() {
+  renderPbFinalCanvas();
+  document.getElementById('pb-result-canvas').classList.remove('hidden');
+  document.getElementById('pb-fallback').classList.add('hidden');
+  document.getElementById('pb-live-controls').classList.add('hidden');
+  document.getElementById('pb-result-controls').classList.remove('hidden');
+}
+
+function renderPbFinalCanvas() {
+  const resCanvas = document.getElementById('pb-result-canvas');
+  if (!resCanvas || !pbCapturedSource) return;
+  const ctx = resCanvas.getContext('2d');
+  ctx.clearRect(0, 0, 900, 1200);
+  ctx.drawImage(pbCapturedSource, 0, 0, 900, 1200);
+  drawPhotoBoothFrame(ctx, pbSelectedFrame, cachedLogoImg);
+}
+
+function retakePbPhoto() {
+  pbCapturedSource = null;
+  document.getElementById('pb-result-canvas').classList.add('hidden');
+  document.getElementById('pb-result-controls').classList.add('hidden');
+  document.getElementById('pb-live-controls').classList.remove('hidden');
+  if (!pbStream) startPbCamera();
+}
+
+function downloadPbPhoto() {
+  const resCanvas = document.getElementById('pb-result-canvas');
+  if (!resCanvas || !pbCapturedSource) return;
+  renderPbFinalCanvas();
+  const link = document.createElement('a');
+  link.download = 'SWL-PhotoBooth-2570-' + pbSelectedFrame + '.png';
+  link.href = resCanvas.toDataURL('image/png');
+  link.click();
+}
+
+function drawPhotoBoothFrame(ctx, frameKey, logoImg) {
+  function drawLogoBadge(cx, cy, radius) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#ffd166'; ctx.stroke();
+    if (logoImg) {
+      const size = radius * 1.62;
+      try { ctx.drawImage(logoImg, cx - size / 2, cy - size / 2, size, size); } catch (e) {}
+    }
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.textAlign = 'center';
+
+  if (frameKey === 'classic') {
+    ctx.strokeStyle = '#c1121f'; ctx.lineWidth = 48; ctx.strokeRect(24, 24, 852, 1152);
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; ctx.strokeRect(48, 48, 804, 1104);
+
+    const g = ctx.createLinearGradient(0, 995, 0, 1200);
+    g.addColorStop(0, 'rgba(193, 18, 31, 0)'); g.addColorStop(0.35, 'rgba(164, 22, 26, 0.92)'); g.addColorStop(1, '#800f2f');
+    ctx.fillStyle = g; ctx.fillRect(48, 975, 804, 177);
+
+    ctx.font = '60px sans-serif';
+    ctx.fillText('🎄', 105, 115); ctx.fillText('🎄', 795, 115);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '32px sans-serif';
+    ctx.fillText('❄️', 175, 95); ctx.fillText('✨', 725, 95);
+
+    drawLogoBadge(450, 98, 52);
+
+    ctx.fillStyle = '#fff3b0'; ctx.font = 'bold 36px Prompt, sans-serif';
+    ctx.fillText('Merry Christmas & Happy New Year 2570', 450, 1082);
+    ctx.fillStyle = '#ffffff'; ctx.font = '600 26px Prompt, sans-serif';
+    ctx.fillText('โรงพยาบาลศรีวิไล', 450, 1128);
+
+  } else if (frameKey === 'gold2570') {
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 28; ctx.strokeRect(14, 14, 872, 1172);
+    ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 4; ctx.strokeRect(40, 40, 820, 1120);
+
+    const g = ctx.createLinearGradient(0, 960, 0, 1200);
+    g.addColorStop(0, 'rgba(10, 25, 47, 0)'); g.addColorStop(0.45, 'rgba(10, 25, 47, 0.88)'); g.addColorStop(1, '#07131d');
+    ctx.fillStyle = g; ctx.fillRect(28, 960, 844, 212);
+
+    ctx.font = '58px sans-serif';
+    ctx.fillText('🎆', 105, 118); ctx.fillText('🎆', 795, 118);
+    ctx.fillText('🥂', 110, 1100); ctx.fillText('🎁', 790, 1100);
+
+    drawLogoBadge(450, 96, 52);
+
+    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 42px Prompt, sans-serif';
+    ctx.fillText('สวัสดีปีใหม่ 2570', 450, 1074);
+    ctx.fillStyle = '#ffffff'; ctx.font = '500 26px Prompt, sans-serif';
+    ctx.fillText('✨ โรงพยาบาลศรีวิไล ✨', 450, 1124);
+
+  } else if (frameKey === 'polaroid') {
+    ctx.fillStyle = '#fffdf7';
+    ctx.fillRect(0, 0, 900, 56);
+    ctx.fillRect(0, 0, 56, 1200);
+    ctx.fillRect(844, 0, 56, 1200);
+    ctx.fillRect(0, 955, 900, 245);
+
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5;
+    ctx.strokeRect(56, 56, 788, 899);
+
+    drawLogoBadge(145, 1078, 56);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#c1121f'; ctx.font = 'bold 34px Prompt, sans-serif';
+    ctx.fillText('สุขสันต์วันคริสต์มาส & ปีใหม่ 2570', 228, 1062);
+    ctx.fillStyle = '#1b8a5a'; ctx.font = '600 26px Prompt, sans-serif';
+    ctx.fillText('ความทรงจำดีๆ @ โรงพยาบาลศรีวิไล 🎄✨', 228, 1110);
+
+    ctx.textAlign = 'center';
+    ctx.font = '50px sans-serif';
+    ctx.fillText('🎀', 812, 92);
+
+  } else if (frameKey === 'santa') {
+    ctx.strokeStyle = '#1b6e49'; ctx.lineWidth = 44; ctx.strokeRect(22, 22, 856, 1156);
+    ctx.setLineDash([28, 20]);
+    ctx.strokeStyle = '#e63946'; ctx.lineWidth = 8; ctx.strokeRect(44, 44, 812, 1112);
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#1b6e49';
+    ctx.beginPath();
+    ctx.moveTo(44, 1020);
+    ctx.quadraticCurveTo(450, 965, 856, 1020);
+    ctx.lineTo(856, 1156);
+    ctx.lineTo(44, 1156);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.font = '62px sans-serif';
+    ctx.fillText('🎅', 110, 118); ctx.fillText('⛄', 790, 118);
+    ctx.fillText('🔔', 110, 1102); ctx.fillText('🎁', 790, 1102);
+
+    drawLogoBadge(450, 98, 52);
+
+    ctx.fillStyle = '#ffe082'; ctx.font = 'bold 34px Prompt, sans-serif';
+    ctx.fillText('HO HO HO! สุขสันต์เทศกาลแห่งความสุข', 450, 1076);
+    ctx.fillStyle = '#ffffff'; ctx.font = '600 26px Prompt, sans-serif';
+    ctx.fillText('โรงพยาบาลศรีวิไล ประจำปี 2570', 450, 1124);
+  }
+
+  ctx.restore();
 }

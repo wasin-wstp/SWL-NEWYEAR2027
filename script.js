@@ -1519,32 +1519,109 @@ function downloadSiamsiPNG() {
 }
 
 // ==========================================
-// 8. กิจกรรมโฟโต้บูธคริสต์มาส & ปีใหม่ 2570
+// 8. กิจกรรมโฟโต้บูธคริสต์มาส & ปีใหม่ 2570 (1 / 2 / 3 ภาพ)
 // ==========================================
 let pbStream = null;
 let pbFacingMode = 'user';
-let pbSelectedFrame = 'classic';
-let pbTimerEnabled = false;
-let pbCapturedSource = null;
-let pbIsCounting = false;
+let pbSelectedLayout = 'strip3';   // 'strip3' | 'strip3mid' | 'strip2' | 'single'
+let pbSelectedFrame = 'midnight';  // 'midnight' | 'classic' | 'gold2570' | 'polaroid' | 'santa'
+let pbTimerEnabled = true;         // เปิดนับถอยหลัง 3 วิ เป็นค่าเริ่มต้นให้ถ่ายสตริปสนุกๆ
+let pbShots = [];                  // เก็บภาพดิบแต่ละช็อต (Array of Canvas)
+let pbIsCapturingSeq = false;
+let pbSeqCancelToken = 0;
+
+const PB_LAYOUT_CONFIG = {
+  single:    { shots: 1, w: 900, h: 1200 },
+  strip2:    { shots: 2, w: 750, h: 1350 },
+  strip3:    { shots: 3, w: 600, h: 1800 },
+  strip3mid: { shots: 3, w: 600, h: 1800 }
+};
+
+const PB_THEMES = {
+  midnight: {
+    bgStops: ['#07142b', '#0d2552', '#061124'],
+    border: '#ffd166',
+    slotBorder: '#ffe082',
+    sparkle: 'rgba(255, 232, 160, 0.65)',
+    bokeh: '120, 180, 255',
+    titleColor: '#ffd166',
+    subColor: '#ffffff',
+    accentColor: '#90e0ef',
+    iconsTop: ['🎆', '✨'],
+    iconsBottom: ['🎄', '🎁']
+  },
+  classic: {
+    bgStops: ['#c1121f', '#9b0f1b', '#6a040f'],
+    border: '#ffd166',
+    slotBorder: '#fff3b0',
+    sparkle: 'rgba(255, 255, 255, 0.5)',
+    bokeh: '255, 215, 110',
+    titleColor: '#fff3b0',
+    subColor: '#ffffff',
+    accentColor: '#ffe082',
+    iconsTop: ['🎄', '❄️'],
+    iconsBottom: ['🎅', '🎁']
+  },
+  gold2570: {
+    bgStops: ['#2c1e0f', '#4a3214', '#1f150a'],
+    border: '#ffd166',
+    slotBorder: '#ffe699',
+    sparkle: 'rgba(255, 215, 100, 0.65)',
+    bokeh: '255, 209, 102',
+    titleColor: '#ffd166',
+    subColor: '#fff8e7',
+    accentColor: '#f4a261',
+    iconsTop: ['✨', '🥂'],
+    iconsBottom: ['🎆', '🌟']
+  },
+  polaroid: {
+    bgStops: ['#fffdf7', '#fff6e5', '#fdebd2'],
+    border: '#f4a261',
+    slotBorder: '#e9c46a',
+    sparkle: 'rgba(230, 57, 70, 0.25)',
+    bokeh: '255, 175, 185',
+    titleColor: '#c1121f',
+    subColor: '#1b8a5a',
+    accentColor: '#e76f51',
+    iconsTop: ['🎀', '🎄'],
+    iconsBottom: ['⛄', '✨']
+  },
+  santa: {
+    bgStops: ['#1b6e49', '#124e35', '#0a3322'],
+    border: '#e63946',
+    slotBorder: '#ffd166',
+    sparkle: 'rgba(255, 245, 190, 0.55)',
+    bokeh: '120, 235, 175',
+    titleColor: '#ffe082',
+    subColor: '#ffffff',
+    accentColor: '#ff99a3',
+    iconsTop: ['🎅', '⛄'],
+    iconsBottom: ['🔔', '🎁']
+  }
+};
+
+function getPbRequiredShots() {
+  return (PB_LAYOUT_CONFIG[pbSelectedLayout] || PB_LAYOUT_CONFIG.strip3).shots;
+}
 
 function openPhotoBooth() {
   closeWishCard();
-  pbCapturedSource = null;
-  document.getElementById('pb-result-canvas').classList.add('hidden');
-  document.getElementById('pb-result-controls').classList.add('hidden');
-  document.getElementById('pb-live-controls').classList.remove('hidden');
-  document.getElementById('pb-fallback').classList.add('hidden');
-  document.getElementById('photobooth-modal').classList.remove('hidden');
+  pbShots = [];
+  pbIsCapturingSeq = false;
+  pbSeqCancelToken++;
 
-  drawPbOverlayPreview();
+  document.getElementById('photobooth-modal').classList.remove('hidden');
+  updatePbLayoutUI();
+  updatePbFrameButtons();
+  showPbCameraMode();
   startPbCamera();
 }
 
 function closePhotoBooth() {
+  pbSeqCancelToken++;
+  pbIsCapturingSeq = false;
   stopPbCamera();
-  pbCapturedSource = null;
-  pbIsCounting = false;
+  pbShots = [];
   const el = document.getElementById('photobooth-modal');
   if (el) el.classList.add('hidden');
 }
@@ -1572,7 +1649,7 @@ async function startPbCamera() {
 
   try {
     pbStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: pbFacingMode, width: { ideal: 1080 }, height: { ideal: 1440 } },
+      video: { facingMode: pbFacingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
       audio: false
     });
     video.srcObject = pbStream;
@@ -1587,6 +1664,7 @@ async function startPbCamera() {
 }
 
 function switchPbCamera() {
+  if (pbIsCapturingSeq) return;
   pbFacingMode = pbFacingMode === 'user' ? 'environment' : 'user';
   startPbCamera();
 }
@@ -1600,72 +1678,214 @@ function togglePbTimer() {
   }
 }
 
-function selectPbFrame(frameKey) {
-  pbSelectedFrame = frameKey;
-  document.querySelectorAll('#pb-template-options .opt-btn').forEach(function(b) {
-    b.classList.toggle('active', b.dataset.frame === frameKey);
+function selectPbLayout(layoutKey) {
+  if (pbIsCapturingSeq || !PB_LAYOUT_CONFIG[layoutKey]) return;
+  pbSelectedLayout = layoutKey;
+  updatePbLayoutUI();
+
+  const req = getPbRequiredShots();
+  // ถ้าถ่ายไว้ครบหรือมากกว่าเลย์เอาต์ใหม่แล้ว แสดงผลลัพธ์ใหม่ทันทีโดยไม่ต้องถ่ายใหม่
+  if (pbShots.length >= req) {
+    showPbResultMode();
+  } else {
+    showPbCameraMode();
+    if (!pbStream) startPbCamera();
+  }
+}
+
+function updatePbLayoutUI() {
+  document.querySelectorAll('#pb-layout-options .opt-btn').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.layout === pbSelectedLayout);
   });
+
+  const stage = document.getElementById('pb-stage');
+  const thumbsBar = document.getElementById('pb-thumbs-bar');
+  const isSingle = pbSelectedLayout === 'single';
+  if (stage) stage.classList.toggle('mode-multi', !isSingle);
+  if (thumbsBar) thumbsBar.classList.toggle('hidden', isSingle);
+
+  renderPbThumbnails();
   drawPbOverlayPreview();
-  if (pbCapturedSource) renderPbFinalCanvas();
+}
+
+function selectPbFrame(frameKey) {
+  if (!PB_THEMES[frameKey]) return;
+  pbSelectedFrame = frameKey;
+  updatePbFrameButtons();
+  drawPbOverlayPreview();
+  if (pbShots.length >= getPbRequiredShots()) {
+    renderPbFinalCanvas();
+  }
+}
+
+function updatePbFrameButtons() {
+  document.querySelectorAll('#pb-template-options .opt-btn').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.frame === pbSelectedFrame);
+  });
+}
+
+function renderPbThumbnails() {
+  const req = getPbRequiredShots();
+  const listEl = document.getElementById('pb-thumbs-list');
+  const badgeEl = document.getElementById('pb-shot-badge');
+  const undoBtn = document.getElementById('btn-pb-undo');
+
+  if (badgeEl) {
+    if (req === 1) {
+      badgeEl.classList.add('hidden');
+    } else {
+      badgeEl.classList.remove('hidden');
+      const nextNum = Math.min(pbShots.length + 1, req);
+      badgeEl.textContent = '📸 ช็อตที่ ' + nextNum + ' / ' + req;
+    }
+  }
+
+  if (undoBtn) {
+    undoBtn.classList.toggle('hidden', pbShots.length === 0 || pbIsCapturingSeq);
+  }
+
+  if (!listEl) return;
+  listEl.innerHTML = '';
+  for (let i = 0; i < req; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'pb-thumb-slot' + (pbShots[i] ? ' filled' : '');
+    if (pbShots[i]) {
+      const img = document.createElement('img');
+      img.src = pbShots[i].toDataURL('image/jpeg', 0.5);
+      slot.appendChild(img);
+    } else {
+      slot.textContent = String(i + 1);
+    }
+    listEl.appendChild(slot);
+  }
+}
+
+function undoLastPbShot() {
+  if (pbIsCapturingSeq || pbShots.length === 0) return;
+  pbShots.pop();
+  renderPbThumbnails();
 }
 
 function drawPbOverlayPreview() {
   const overlay = document.getElementById('pb-overlay-canvas');
   if (!overlay) return;
   const ctx = overlay.getContext('2d');
-  ctx.clearRect(0, 0, 900, 1200);
-  drawPhotoBoothFrame(ctx, pbSelectedFrame, cachedLogoImg);
+
+  if (pbSelectedLayout === 'single') {
+    overlay.width = 900; overlay.height = 1200;
+    ctx.clearRect(0, 0, 900, 1200);
+    drawSingleFrame(ctx, pbSelectedFrame, cachedLogoImg);
+  } else {
+    // โหมดหลายภาพ: แสดงเส้นกรอบมุมสวยๆ เป็นไกด์จัดตำแหน่งใบหน้า
+    overlay.width = 800; overlay.height = 600;
+    ctx.clearRect(0, 0, 800, 600);
+    const t = PB_THEMES[pbSelectedFrame] || PB_THEMES.midnight;
+    ctx.strokeStyle = t.slotBorder;
+    ctx.lineWidth = 8;
+    traceRoundRect(ctx, 22, 22, 756, 556, 32);
+    ctx.stroke();
+  }
 
   if (!cachedLogoImg) {
     const img = new Image(); img.crossOrigin = 'anonymous';
     img.onload = function() {
       cachedLogoImg = img;
-      ctx.clearRect(0, 0, 900, 1200);
-      drawPhotoBoothFrame(ctx, pbSelectedFrame, img);
-      if (pbCapturedSource) renderPbFinalCanvas();
+      drawPbOverlayPreview();
+      if (pbShots.length >= getPbRequiredShots()) renderPbFinalCanvas();
     };
     img.src = LOGO_URL;
   }
 }
 
-function triggerPbCapture() {
+function playPbBeep(freq, duration) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.08, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + duration + 0.02);
+  } catch (e) {}
+}
+
+function waitMs(ms) {
+  return new Promise(function(resolve) { setTimeout(resolve, ms); });
+}
+
+async function triggerPbCapture() {
   const video = document.getElementById('pb-video');
   if (!pbStream || !video || video.readyState < 2) {
     document.getElementById('pb-file-input').click();
     return;
   }
-  if (pbIsCounting) return;
+  if (pbIsCapturingSeq) return;
 
-  if (!pbTimerEnabled) {
-    captureFromVideo();
-    return;
-  }
-
-  pbIsCounting = true;
+  const req = getPbRequiredShots();
+  const shutterBtn = document.getElementById('btn-pb-shutter');
   const cd = document.getElementById('pb-countdown');
-  let count = 3;
-  cd.textContent = count;
-  cd.classList.remove('hidden');
+  const token = ++pbSeqCancelToken;
 
-  const timer = setInterval(function() {
-    count--;
-    if (count > 0) {
-      cd.textContent = count;
+  pbIsCapturingSeq = true;
+  if (shutterBtn) shutterBtn.disabled = true;
+  renderPbThumbnails();
+
+  try {
+    if (!pbTimerEnabled) {
+      // ปิดตั้งเวลา: กด 1 ครั้ง ถ่าย 1 ช็อต
+      captureOneShotFromVideo();
+      if (pbShots.length >= req) {
+        showPbResultMode();
+      }
     } else {
-      clearInterval(timer);
-      cd.classList.add('hidden');
-      pbIsCounting = false;
-      captureFromVideo();
+      // เปิดตั้งเวลา 3 วิ: นับถอยหลังและถ่ายต่อเนื่องอัตโนมัติจนครบทุกช่อง!
+      while (pbShots.length < req) {
+        if (token !== pbSeqCancelToken) return;
+        renderPbThumbnails();
+        cd.classList.remove('hidden');
+        for (let c = 3; c >= 1; c--) {
+          if (token !== pbSeqCancelToken) { cd.classList.add('hidden'); return; }
+          cd.textContent = c;
+          playPbBeep(620, 0.12);
+          await waitMs(850);
+        }
+        cd.classList.add('hidden');
+        if (token !== pbSeqCancelToken) return;
+
+        captureOneShotFromVideo();
+        if (pbShots.length < req) {
+          await waitMs(750); // เว้นจังหวะเปลี่ยนท่าโพสก่อนเริ่มนับช็อตถัดไป
+        }
+      }
+      if (token === pbSeqCancelToken && pbShots.length >= req) {
+        showPbResultMode();
+      }
     }
-  }, 1000);
+  } finally {
+    pbIsCapturingSeq = false;
+    if (shutterBtn) shutterBtn.disabled = false;
+    if (cd) cd.classList.add('hidden');
+    renderPbThumbnails();
+  }
 }
 
-function captureFromVideo() {
+function captureOneShotFromVideo() {
   const video = document.getElementById('pb-video');
+  const isSingle = pbSelectedLayout === 'single';
+  const rawW = isSingle ? 900 : 960;
+  const rawH = isSingle ? 1200 : 720;
+
   const rawCanvas = document.createElement('canvas');
-  rawCanvas.width = 900; rawCanvas.height = 1200;
+  rawCanvas.width = rawW;
+  rawCanvas.height = rawH;
   const rctx = rawCanvas.getContext('2d');
 
+  playPbBeep(1040, 0.16);
   const flash = document.getElementById('pb-flash');
   if (flash) {
     flash.classList.add('active');
@@ -1674,39 +1894,104 @@ function captureFromVideo() {
 
   rctx.save();
   if (pbFacingMode === 'user') {
-    rctx.translate(900, 0);
+    rctx.translate(rawW, 0);
     rctx.scale(-1, 1);
   }
-  drawCoverMedia(rctx, video, video.videoWidth || 900, video.videoHeight || 1200, 900, 1200);
+  drawCoverMediaAt(rctx, video, video.videoWidth || rawW, video.videoHeight || rawH, 0, 0, rawW, rawH);
   rctx.restore();
 
-  pbCapturedSource = rawCanvas;
-  showPbResultMode();
+  pbShots.push(rawCanvas);
+  renderPbThumbnails();
 }
 
 function handlePbFileUpload(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const img = new Image();
-    img.onload = function() {
-      const rawCanvas = document.createElement('canvas');
-      rawCanvas.width = 900; rawCanvas.height = 1200;
-      const rctx = rawCanvas.getContext('2d');
-      drawCoverMedia(rctx, img, img.width, img.height, 900, 1200);
-      pbCapturedSource = rawCanvas;
-      showPbResultMode();
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+  const files = Array.from(event.target.files || []);
   event.target.value = '';
+  if (!files.length) return;
+
+  const req = getPbRequiredShots();
+  // ถ้าเดิมถ่ายครบแล้วและกดอัปโหลดใหม่ ให้เริ่มล้างชุดเดิม
+  if (pbShots.length >= req) pbShots = [];
+
+  const toLoad = files.slice(0, req - pbShots.length);
+  let loadedCount = 0;
+
+  toLoad.forEach(function(file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const rawCanvas = document.createElement('canvas');
+        rawCanvas.width = 960;
+        rawCanvas.height = 960;
+        const rctx = rawCanvas.getContext('2d');
+        drawCoverMediaAt(rctx, img, img.width, img.height, 0, 0, 960, 960);
+        pbShots.push(rawCanvas);
+        loadedCount++;
+        renderPbThumbnails();
+        if (loadedCount === toLoad.length && pbShots.length >= req) {
+          showPbResultMode();
+        }
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
-function drawCoverMedia(ctx, media, srcW, srcH, dstW, dstH) {
+function showPbCameraMode() {
+  document.getElementById('pb-camera-wrap').classList.remove('hidden');
+  document.getElementById('pb-result-wrap').classList.add('hidden');
+  document.getElementById('pb-live-controls').classList.remove('hidden');
+  document.getElementById('pb-result-controls').classList.add('hidden');
+  renderPbThumbnails();
+}
+
+function showPbResultMode() {
+  renderPbFinalCanvas();
+  document.getElementById('pb-camera-wrap').classList.add('hidden');
+  document.getElementById('pb-result-wrap').classList.remove('hidden');
+  document.getElementById('pb-live-controls').classList.add('hidden');
+  document.getElementById('pb-result-controls').classList.remove('hidden');
+  launchConfetti();
+}
+
+function retakePbPhoto() {
+  pbShots = [];
+  showPbCameraMode();
+  if (!pbStream) startPbCamera();
+}
+
+function downloadPbPhoto() {
+  const resCanvas = document.getElementById('pb-result-canvas');
+  if (!resCanvas || pbShots.length < getPbRequiredShots()) return;
+  renderPbFinalCanvas();
+  const link = document.createElement('a');
+  link.download = 'SWL-PhotoBooth-2570-' + pbSelectedLayout + '-' + pbSelectedFrame + '.png';
+  link.href = resCanvas.toDataURL('image/png');
+  link.click();
+}
+
+// ==========================================
+// ตัวช่วยวาด Canvas (มุมโค้ง, ครอปภาพ, โลโก้, พื้นหลัง)
+// ==========================================
+function traceRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawCoverMediaAt(ctx, media, srcW, srcH, dx, dy, dw, dh) {
   const srcRatio = srcW / srcH;
-  const dstRatio = dstW / dstH;
+  const dstRatio = dw / dh;
   let sx = 0, sy = 0, sw = srcW, sh = srcH;
   if (srcRatio > dstRatio) {
     sw = srcH * dstRatio;
@@ -1715,147 +2000,246 @@ function drawCoverMedia(ctx, media, srcW, srcH, dstW, dstH) {
     sh = srcW / dstRatio;
     sy = (srcH - sh) / 2;
   }
-  ctx.drawImage(media, sx, sy, sw, sh, 0, 0, dstW, dstH);
+  ctx.drawImage(media, sx, sy, sw, sh, dx, dy, dw, dh);
 }
 
-function showPbResultMode() {
-  renderPbFinalCanvas();
-  document.getElementById('pb-result-canvas').classList.remove('hidden');
-  document.getElementById('pb-fallback').classList.add('hidden');
-  document.getElementById('pb-live-controls').classList.add('hidden');
-  document.getElementById('pb-result-controls').classList.remove('hidden');
+function drawRoundedPhotoSlot(ctx, imgCanvas, x, y, w, h, r, borderColor) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
+  traceRoundRect(ctx, x, y, w, h, r);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  traceRoundRect(ctx, x, y, w, h, r);
+  ctx.clip();
+  if (imgCanvas) {
+    drawCoverMediaAt(ctx, imgCanvas, imgCanvas.width, imgCanvas.height, x, y, w, h);
+  }
+  ctx.restore();
+
+  ctx.save();
+  traceRoundRect(ctx, x, y, w, h, r);
+  ctx.strokeStyle = borderColor || '#ffd166';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.restore();
 }
 
-function renderPbFinalCanvas() {
-  const resCanvas = document.getElementById('pb-result-canvas');
-  if (!resCanvas || !pbCapturedSource) return;
-  const ctx = resCanvas.getContext('2d');
-  ctx.clearRect(0, 0, 900, 1200);
-  ctx.drawImage(pbCapturedSource, 0, 0, 900, 1200);
-  drawPhotoBoothFrame(ctx, pbSelectedFrame, cachedLogoImg);
+function drawPbLogoCircle(ctx, cx, cy, radius, logoImg, borderColor) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = borderColor || '#ffd166';
+  ctx.stroke();
+  if (logoImg) {
+    const size = radius * 1.6;
+    try { ctx.drawImage(logoImg, cx - size / 2, cy - size / 2, size, size); } catch (e) {}
+  }
+  ctx.restore();
 }
 
-function retakePbPhoto() {
-  pbCapturedSource = null;
-  document.getElementById('pb-result-canvas').classList.add('hidden');
-  document.getElementById('pb-result-controls').classList.add('hidden');
-  document.getElementById('pb-live-controls').classList.remove('hidden');
-  if (!pbStream) startPbCamera();
-}
+function paintStripBackground(ctx, w, h, theme) {
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, theme.bgStops[0]);
+  grad.addColorStop(0.5, theme.bgStops[1]);
+  grad.addColorStop(1, theme.bgStops[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
 
-function downloadPbPhoto() {
-  const resCanvas = document.getElementById('pb-result-canvas');
-  if (!resCanvas || !pbCapturedSource) return;
-  renderPbFinalCanvas();
-  const link = document.createElement('a');
-  link.download = 'SWL-PhotoBooth-2570-' + pbSelectedFrame + '.png';
-  link.href = resCanvas.toDataURL('image/png');
-  link.click();
-}
-
-function drawPhotoBoothFrame(ctx, frameKey, logoImg) {
-  function drawLogoBadge(cx, cy, radius) {
-    ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'; ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = '#ffd166'; ctx.stroke();
-    if (logoImg) {
-      const size = radius * 1.62;
-      try { ctx.drawImage(logoImg, cx - size / 2, cy - size / 2, size, size); } catch (e) {}
-    }
-    ctx.restore();
+  // แสงโบเก้ฟุ้งๆ
+  for (let i = 0; i < 12; i++) {
+    const bx = ((i * 197 + 60) % (w - 40)) + 20;
+    const by = ((i * 263 + 80) % (h - 60)) + 30;
+    const br = 45 + (i % 4) * 28;
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(' + theme.bokeh + ', 0.14)';
+    ctx.fill();
   }
 
+  // ดาวระยิบระยับและเกล็ดหิมะรอบขอบสตริป
+  ctx.fillStyle = theme.sparkle;
+  ctx.font = '24px sans-serif';
+  for (let j = 0; j < 26; j++) {
+    const sx = ((j * 131 + 25) % (w - 30)) + 15;
+    const sy = ((j * 173 + 35) % (h - 40)) + 20;
+    ctx.fillText(j % 2 === 0 ? '\u2728' : '\u2744', sx, sy);
+  }
+
+  // กรอบเส้นคู่รอบนอก
+  ctx.strokeStyle = theme.border;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, w - 48, h - 48);
+}
+
+// ==========================================
+// ประกอบภาพผลลัพธ์ตามเลย์เอาต์และธีมที่เลือก
+// ==========================================
+function renderPbFinalCanvas() {
+  const resCanvas = document.getElementById('pb-result-canvas');
+  if (!resCanvas || pbShots.length < getPbRequiredShots()) return;
+
+  const cfg = PB_LAYOUT_CONFIG[pbSelectedLayout] || PB_LAYOUT_CONFIG.strip3;
+  const theme = PB_THEMES[pbSelectedFrame] || PB_THEMES.midnight;
+  resCanvas.width = cfg.w;
+  resCanvas.height = cfg.h;
+  const ctx = resCanvas.getContext('2d');
+  ctx.clearRect(0, 0, cfg.w, cfg.h);
+
+  if (pbSelectedLayout === 'single') {
+    // 1 ภาพเดี่ยว (900x1200)
+    drawCoverMediaAt(ctx, pbShots[0], pbShots[0].width, pbShots[0].height, 0, 0, 900, 1200);
+    drawSingleFrame(ctx, pbSelectedFrame, cachedLogoImg);
+    return;
+  }
+
+  // พื้นหลังสตริปสำหรับ 2 ภาพ / 3 ภาพ / 3 ภาพป้ายกลาง
+  paintStripBackground(ctx, cfg.w, cfg.h, theme);
+  ctx.textAlign = 'center';
+
+  if (pbSelectedLayout === 'strip2') {
+    // เลย์เอาต์ 2 ภาพ (750 x 1350)
+    drawPbLogoCircle(ctx, 375, 86, 44, cachedLogoImg, theme.border);
+    ctx.fillStyle = theme.titleColor;
+    ctx.font = 'bold 30px Prompt, sans-serif';
+    ctx.fillText('Merry Christmas & Happy New Year 2570', 375, 166);
+
+    drawRoundedPhotoSlot(ctx, pbShots[0], 45, 194, 660, 465, 28, theme.slotBorder);
+    drawRoundedPhotoSlot(ctx, pbShots[1], 45, 686, 660, 465, 28, theme.slotBorder);
+
+    ctx.font = '44px sans-serif';
+    ctx.fillText(theme.iconsBottom[0], 95, 1260);
+    ctx.fillText(theme.iconsBottom[1], 655, 1260);
+
+    ctx.fillStyle = theme.titleColor;
+    ctx.font = 'bold 34px Prompt, sans-serif';
+    ctx.fillText('โรงพยาบาลศรีวิไล ประจำปี 2570', 375, 1244);
+    ctx.fillStyle = theme.subColor;
+    ctx.font = '500 22px Prompt, sans-serif';
+    ctx.fillText('✨ ความสุขและรอยยิ้มส่งท้ายปีเก่า ต้อนรับปีใหม่ ✨', 375, 1288);
+
+  } else if (pbSelectedLayout === 'strip3') {
+    // เลย์เอาต์ 3 ภาพ สตริปคลาสสิก (600 x 1800)
+    drawPbLogoCircle(ctx, 300, 88, 46, cachedLogoImg, theme.border);
+    ctx.font = '44px sans-serif';
+    ctx.fillText(theme.iconsTop[0], 92, 102);
+    ctx.fillText(theme.iconsTop[1], 508, 102);
+
+    ctx.fillStyle = theme.titleColor;
+    ctx.font = 'bold 54px Prompt, sans-serif';
+    ctx.fillText('2570', 300, 192);
+    ctx.fillStyle = theme.subColor;
+    ctx.font = '600 20px Prompt, sans-serif';
+    ctx.fillText('MERRY CHRISTMAS & HAPPY NEW YEAR', 300, 224);
+
+    drawRoundedPhotoSlot(ctx, pbShots[0], 42, 250, 516, 420, 28, theme.slotBorder);
+    drawRoundedPhotoSlot(ctx, pbShots[1], 42, 698, 516, 420, 28, theme.slotBorder);
+    drawRoundedPhotoSlot(ctx, pbShots[2], 42, 1146, 516, 420, 28, theme.slotBorder);
+
+    ctx.font = '46px sans-serif';
+    ctx.fillText(theme.iconsBottom[0], 92, 1692);
+    ctx.fillText(theme.iconsBottom[1], 508, 1692);
+
+    ctx.fillStyle = theme.titleColor;
+    ctx.font = 'bold 32px Prompt, sans-serif';
+    ctx.fillText('โรงพยาบาลศรีวิไล', 300, 1665);
+    ctx.fillStyle = theme.subColor;
+    ctx.font = '500 21px Prompt, sans-serif';
+    ctx.fillText('สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่', 300, 1705);
+    ctx.fillStyle = theme.accentColor;
+    ctx.font = '500 18px Prompt, sans-serif';
+    ctx.fillText('SWL PHOTOBOOTH • 2027', 300, 1742);
+
+  } else if (pbSelectedLayout === 'strip3mid') {
+    // เลย์เอาต์ 3 ภาพ ป้ายคั่นกลาง (600 x 1800) แบบแถวที่ 4 ในภาพตัวอย่าง
+    drawRoundedPhotoSlot(ctx, pbShots[0], 42, 48, 516, 420, 28, theme.slotBorder);
+
+    // ป้ายกราฟิกปีใหม่ 2570 คั่นระหว่างภาพที่ 1 และ 2
+    drawPbLogoCircle(ctx, 300, 548, 48, cachedLogoImg, theme.border);
+    ctx.font = '48px sans-serif';
+    ctx.fillText(theme.iconsTop[0], 94, 645);
+    ctx.fillText(theme.iconsTop[1], 506, 645);
+
+    ctx.fillStyle = theme.titleColor;
+    ctx.font = 'bold 74px Prompt, sans-serif';
+    ctx.fillText('2570', 300, 672);
+
+    ctx.fillStyle = theme.subColor;
+    ctx.font = '600 22px Prompt, sans-serif';
+    ctx.fillText('HAPPY NEW YEAR CELEBRATION', 300, 718);
+
+    ctx.fillStyle = theme.accentColor;
+    ctx.font = 'bold 26px Prompt, sans-serif';
+    ctx.fillText('โรงพยาบาลศรีวิไล', 300, 764);
+
+    // เส้นตกแต่งเล็กๆ ใต้ป้ายกลาง
+    ctx.strokeStyle = theme.border;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(150, 792); ctx.lineTo(450, 792); ctx.stroke();
+
+    drawRoundedPhotoSlot(ctx, pbShots[1], 42, 826, 516, 420, 28, theme.slotBorder);
+    drawRoundedPhotoSlot(ctx, pbShots[2], 42, 1274, 516, 420, 28, theme.slotBorder);
+
+    ctx.fillStyle = theme.titleColor;
+    ctx.font = '600 21px Prompt, sans-serif';
+    ctx.fillText('🎄 สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ 2570 ✨', 300, 1748);
+  }
+}
+
+// วาดกรอบสำหรับโหมด 1 ภาพเดี่ยว (900x1200) ครบทั้ง 5 ธีม
+function drawSingleFrame(ctx, frameKey, logoImg) {
+  const theme = PB_THEMES[frameKey] || PB_THEMES.midnight;
   ctx.save();
   ctx.textAlign = 'center';
 
-  if (frameKey === 'classic') {
-    ctx.strokeStyle = '#c1121f'; ctx.lineWidth = 48; ctx.strokeRect(24, 24, 852, 1152);
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; ctx.strokeRect(48, 48, 804, 1104);
-
-    const g = ctx.createLinearGradient(0, 995, 0, 1200);
-    g.addColorStop(0, 'rgba(193, 18, 31, 0)'); g.addColorStop(0.35, 'rgba(164, 22, 26, 0.92)'); g.addColorStop(1, '#800f2f');
-    ctx.fillStyle = g; ctx.fillRect(48, 975, 804, 177);
-
-    ctx.font = '60px sans-serif';
-    ctx.fillText('🎄', 105, 115); ctx.fillText('🎄', 795, 115);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '32px sans-serif';
-    ctx.fillText('❄️', 175, 95); ctx.fillText('✨', 725, 95);
-
-    drawLogoBadge(450, 98, 52);
-
-    ctx.fillStyle = '#fff3b0'; ctx.font = 'bold 36px Prompt, sans-serif';
-    ctx.fillText('Merry Christmas & Happy New Year 2570', 450, 1082);
-    ctx.fillStyle = '#ffffff'; ctx.font = '600 26px Prompt, sans-serif';
-    ctx.fillText('โรงพยาบาลศรีวิไล', 450, 1128);
-
-  } else if (frameKey === 'gold2570') {
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 28; ctx.strokeRect(14, 14, 872, 1172);
-    ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 4; ctx.strokeRect(40, 40, 820, 1120);
-
-    const g = ctx.createLinearGradient(0, 960, 0, 1200);
-    g.addColorStop(0, 'rgba(10, 25, 47, 0)'); g.addColorStop(0.45, 'rgba(10, 25, 47, 0.88)'); g.addColorStop(1, '#07131d');
-    ctx.fillStyle = g; ctx.fillRect(28, 960, 844, 212);
-
-    ctx.font = '58px sans-serif';
-    ctx.fillText('🎆', 105, 118); ctx.fillText('🎆', 795, 118);
-    ctx.fillText('🥂', 110, 1100); ctx.fillText('🎁', 790, 1100);
-
-    drawLogoBadge(450, 96, 52);
-
-    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 42px Prompt, sans-serif';
-    ctx.fillText('สวัสดีปีใหม่ 2570', 450, 1074);
-    ctx.fillStyle = '#ffffff'; ctx.font = '500 26px Prompt, sans-serif';
-    ctx.fillText('✨ โรงพยาบาลศรีวิไล ✨', 450, 1124);
-
-  } else if (frameKey === 'polaroid') {
+  if (frameKey === 'polaroid') {
     ctx.fillStyle = '#fffdf7';
     ctx.fillRect(0, 0, 900, 56);
     ctx.fillRect(0, 0, 56, 1200);
     ctx.fillRect(844, 0, 56, 1200);
     ctx.fillRect(0, 955, 900, 245);
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.strokeRect(56, 56, 788, 899);
 
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5;
-    ctx.strokeRect(56, 56, 788, 899);
-
-    drawLogoBadge(145, 1078, 56);
-
+    drawPbLogoCircle(ctx, 145, 1078, 56, logoImg, '#f4a261');
     ctx.textAlign = 'left';
     ctx.fillStyle = '#c1121f'; ctx.font = 'bold 34px Prompt, sans-serif';
     ctx.fillText('สุขสันต์วันคริสต์มาส & ปีใหม่ 2570', 228, 1062);
     ctx.fillStyle = '#1b8a5a'; ctx.font = '600 26px Prompt, sans-serif';
     ctx.fillText('ความทรงจำดีๆ @ โรงพยาบาลศรีวิไล 🎄✨', 228, 1110);
+    ctx.textAlign = 'center'; ctx.font = '50px sans-serif'; ctx.fillText('🎀', 812, 92);
+  } else {
+    ctx.strokeStyle = theme.bgStops[0]; ctx.lineWidth = 44; ctx.strokeRect(22, 22, 856, 1156);
+    ctx.strokeStyle = theme.border; ctx.lineWidth = 6; ctx.strokeRect(44, 44, 812, 1112);
 
-    ctx.textAlign = 'center';
-    ctx.font = '50px sans-serif';
-    ctx.fillText('🎀', 812, 92);
+    const g = ctx.createLinearGradient(0, 960, 0, 1200);
+    g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    g.addColorStop(0.45, theme.bgStops[1]);
+    g.addColorStop(1, theme.bgStops[2]);
+    ctx.fillStyle = g;
+    ctx.fillRect(44, 960, 812, 196);
 
-  } else if (frameKey === 'santa') {
-    ctx.strokeStyle = '#1b6e49'; ctx.lineWidth = 44; ctx.strokeRect(22, 22, 856, 1156);
-    ctx.setLineDash([28, 20]);
-    ctx.strokeStyle = '#e63946'; ctx.lineWidth = 8; ctx.strokeRect(44, 44, 812, 1112);
-    ctx.setLineDash([]);
+    ctx.font = '58px sans-serif';
+    ctx.fillText(theme.iconsTop[0], 106, 118);
+    ctx.fillText(theme.iconsTop[1], 794, 118);
+    ctx.fillText(theme.iconsBottom[0], 106, 1102);
+    ctx.fillText(theme.iconsBottom[1], 794, 1102);
 
-    ctx.fillStyle = '#1b6e49';
-    ctx.beginPath();
-    ctx.moveTo(44, 1020);
-    ctx.quadraticCurveTo(450, 965, 856, 1020);
-    ctx.lineTo(856, 1156);
-    ctx.lineTo(44, 1156);
-    ctx.closePath();
-    ctx.fill();
+    drawPbLogoCircle(ctx, 450, 98, 52, logoImg, theme.border);
 
-    ctx.font = '62px sans-serif';
-    ctx.fillText('🎅', 110, 118); ctx.fillText('⛄', 790, 118);
-    ctx.fillText('🔔', 110, 1102); ctx.fillText('🎁', 790, 1102);
-
-    drawLogoBadge(450, 98, 52);
-
-    ctx.fillStyle = '#ffe082'; ctx.font = 'bold 34px Prompt, sans-serif';
-    ctx.fillText('HO HO HO! สุขสันต์เทศกาลแห่งความสุข', 450, 1076);
-    ctx.fillStyle = '#ffffff'; ctx.font = '600 26px Prompt, sans-serif';
-    ctx.fillText('โรงพยาบาลศรีวิไล ประจำปี 2570', 450, 1124);
+    ctx.fillStyle = theme.titleColor; ctx.font = 'bold 36px Prompt, sans-serif';
+    ctx.fillText('Merry Christmas & Happy New Year 2570', 450, 1076);
+    ctx.fillStyle = theme.subColor; ctx.font = '600 26px Prompt, sans-serif';
+    ctx.fillText('โรงพยาบาลศรีวิไล', 450, 1124);
   }
-
   ctx.restore();
 }

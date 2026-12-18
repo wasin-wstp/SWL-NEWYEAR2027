@@ -79,12 +79,146 @@ async function callGasApi(action, params) {
 function safeGetStorage(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 function safeSetStorage(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
 
+// ==========================================
+// ตัวช่วยวาดข้อความกึ่งกลาง (แก้บัคภาษาไทยบน iOS) & โหลดโลโก้ไม่ติด CORS & บันทึกรูปมือถือ
+// ==========================================
+let selectedCardTheme = 'red', cachedLogoImg = null, logoLoadPromise = null;
+
+function fillTextCentered(ctx, text, centerX, y, maxWidth) {
+  const str = String(text || '');
+  if (!str) return;
+  ctx.save();
+  ctx.textAlign = 'left';
+  if ('direction' in ctx) ctx.direction = 'ltr';
+  const measured = ctx.measureText(str).width;
+  const drawW = (maxWidth && measured > maxWidth) ? maxWidth : measured;
+  const x = centerX - drawW / 2;
+  if (maxWidth && measured > maxWidth) {
+    ctx.fillText(str, x, y, maxWidth);
+  } else {
+    ctx.fillText(str, x, y);
+  }
+  ctx.restore();
+}
+
+function ensureLogoLoaded() {
+  if (cachedLogoImg) return Promise.resolve(cachedLogoImg);
+  if (logoLoadPromise) return logoLoadPromise;
+
+  const sources = [
+    './logo.png',
+    'https://wsrv.nl/?url=https://i.postimg.cc/GhpDdJ81/Sriwilai-logo-No-BG.png&output=png',
+    LOGO_URL
+  ];
+
+  logoLoadPromise = new Promise(function(resolve) {
+    let idx = 0;
+    function tryNext() {
+      if (idx >= sources.length) {
+        logoLoadPromise = null;
+        resolve(null);
+        return;
+      }
+      const src = sources[idx++];
+      const img = new Image();
+      if (src.indexOf('http') === 0) img.crossOrigin = 'anonymous';
+      img.onload = function() {
+        cachedLogoImg = img;
+        resolve(img);
+      };
+      img.onerror = function() {
+        tryNext();
+      };
+      img.src = src;
+    }
+    tryNext();
+  });
+
+  return logoLoadPromise;
+}
+
+function isInAppBrowser() {
+  return /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent || '');
+}
+
+function isMobileDevice() {
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+
+function openSaveImageModal(dataUrl) {
+  const img = document.getElementById('save-img-preview');
+  const modal = document.getElementById('save-image-modal');
+  if (img) img.src = dataUrl;
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeSaveImageModal() {
+  const modal = document.getElementById('save-image-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function canvasToBlobAsync(canvas) {
+  return new Promise(function(resolve) {
+    if (canvas.toBlob) {
+      canvas.toBlob(function(blob) { resolve(blob); }, 'image/png');
+    } else {
+      resolve(null);
+    }
+  });
+}
+
+async function smartSaveCanvas(canvas, filename, shareTitle) {
+  const dataUrl = canvas.toDataURL('image/png');
+  const blob = await canvasToBlobAsync(canvas);
+
+  if (blob && isMobileDevice() && !isInAppBrowser() && navigator.share && navigator.canShare) {
+    try {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: shareTitle || 'ภาพกิจกรรม รพ.ศรีวิไล 2570'
+        });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  if (isInAppBrowser()) {
+    openSaveImageModal(dataUrl);
+    return;
+  }
+
+  try {
+    const link = document.createElement('a');
+    link.download = filename;
+    if (blob) {
+      const objUrl = URL.createObjectURL(blob);
+      link.href = objUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function() { URL.revokeObjectURL(objUrl); }, 5000);
+    } else {
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  } catch (e) {
+    openSaveImageModal(dataUrl);
+  }
+}
+
 window.addEventListener('DOMContentLoaded', function() {
   const loadingText = document.getElementById('loading-text');
   try {
     if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
       throw new Error('ไม่สามารถโหลดไฟล์ 3 มิติ (Three.js) ได้ กรุณาตรวจสอบอินเทอร์เน็ต');
     }
+    ensureLogoLoaded();
     initCountdown();
     initMainTreeScene();
     initDesignerUI();
@@ -131,6 +265,7 @@ function toggleTvMode(enable) {
     closeDesigner(); closeSearchModal(); closeHelpModal();
     closeAdminLogin(); closeAdminPanel(); closeLuckyModal();
     closeCardThemeModal(); closeSiamsiModal(); closePhotoBooth();
+    closeSaveImageModal();
 
     const musicPanel = document.getElementById('music-panel');
     if (musicPanel && !musicPanel.classList.contains('hidden')) {
@@ -574,9 +709,19 @@ function generateOrnamentTexture(baseColor, pattern, patternColor, frontText, dr
 
 function drawTextOverlay(ctx, text) {
   if (!text) return;
-  ctx.save(); ctx.font = 'bold 22px Prompt, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.strokeText(text, 128, 66);
-  ctx.fillStyle = '#ffffff'; ctx.fillText(text, 128, 66); ctx.restore();
+  ctx.save();
+  ctx.font = 'bold 22px Prompt, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  if ('direction' in ctx) ctx.direction = 'ltr';
+  const measured = ctx.measureText(text).width;
+  const drawW = Math.min(measured, 220);
+  const x = 128 - drawW / 2;
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+  ctx.strokeText(text, x, 66, 220);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, x, 66, 220);
+  ctx.restore();
 }
 
 function createHeartGeometry() {
@@ -763,7 +908,6 @@ async function handleLikeCurrentWish() {
   } catch (e) { console.error(e); }
 }
 
-let selectedCardTheme = 'red', cachedLogoImg = null;
 const CARD_THEMES = {
   red: {
     bgStops: ['#e63946', '#d62828', '#a4161a'], bokehColor: '255, 225, 130', sparkleColor: 'rgba(255, 255, 255, 0.32)',
@@ -807,9 +951,15 @@ function selectCardTheme(themeKey) {
 }
 
 function renderWishCardCanvas(canvas, data, themeKey, onDone) {
-  const theme = CARD_THEMES[themeKey] || CARD_THEMES.red, ctx = canvas.getContext('2d');
+  const theme = CARD_THEMES[themeKey] || CARD_THEMES.red;
+  const ctx = canvas.getContext('2d');
   canvas.width = 900; canvas.height = 1120;
-  function paint(logoImg) {
+
+  async function paint(logoImg) {
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (e) {}
+    }
+
     const grad = ctx.createLinearGradient(0, 0, 900, 1120);
     grad.addColorStop(0, theme.bgStops[0]); grad.addColorStop(0.5, theme.bgStops[1]); grad.addColorStop(1, theme.bgStops[2]);
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 900, 1120);
@@ -827,11 +977,10 @@ function renderWishCardCanvas(canvas, data, themeKey, onDone) {
     ctx.fillStyle = theme.logoBg; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = theme.logoStroke; ctx.stroke();
     if (logoImg) { try { ctx.drawImage(logoImg, 392, 87, 116, 116); } catch (e) {} }
 
-    ctx.textAlign = 'center';
     ctx.fillStyle = theme.titleColor; ctx.font = 'bold 32px Prompt, sans-serif';
-    ctx.fillText('สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ 2570', 450, 268);
+    fillTextCentered(ctx, 'สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ 2570', 450, 268, 760);
     ctx.fillStyle = theme.subTitleColor; ctx.font = '600 26px Prompt, sans-serif';
-    ctx.fillText('โรงพยาบาลศรีวิไล', 450, 310);
+    fillTextCentered(ctx, 'โรงพยาบาลศรีวิไล', 450, 310, 700);
 
     ctx.save(); ctx.shadowColor = theme.boxShadow; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
     traceRoundRect(ctx, 82, 355, 736, 455, 28); ctx.fillStyle = theme.boxFill; ctx.fill(); ctx.restore();
@@ -839,30 +988,30 @@ function renderWishCardCanvas(canvas, data, themeKey, onDone) {
 
     traceRoundRect(ctx, 300, 333, 300, 44, 22); ctx.fillStyle = theme.tagFill; ctx.fill();
     ctx.fillStyle = theme.tagText; ctx.font = 'bold 21px Prompt, sans-serif';
-    ctx.fillText('🎄 คำอวยพรและกำลังใจ ✨', 450, 362);
+    fillTextCentered(ctx, '🎄 คำอวยพรและกำลังใจ ✨', 450, 362, 280);
 
     ctx.fillStyle = theme.wishText; ctx.font = '500 32px Prompt, sans-serif';
     const lines = wrapThaiText(ctx, '\u201C' + (data.wish || '') + '\u201D', 640);
     const startY = 590 - (lines.length * 48) / 2;
-    lines.forEach(function(line, i) { ctx.fillText(line, 450, startY + i * 50); });
+    lines.forEach(function(line, i) { fillTextCentered(ctx, line, 450, startY + i * 50, 660); });
 
     ctx.fillStyle = theme.authorColor; ctx.font = 'bold 30px Prompt, sans-serif';
-    ctx.fillText('จาก: ' + (data.name || 'ไม่ระบุชื่อ'), 450, 882);
-    if (data.department) { ctx.fillStyle = theme.deptColor; ctx.font = '23px Prompt, sans-serif'; ctx.fillText(data.department, 450, 926); }
+    fillTextCentered(ctx, 'จาก: ' + (data.name || 'ไม่ระบุชื่อ'), 450, 882, 720);
+    if (data.department) {
+      ctx.fillStyle = theme.deptColor; ctx.font = '23px Prompt, sans-serif';
+      fillTextCentered(ctx, data.department, 450, 926, 720);
+    }
 
     traceRoundRect(ctx, 180, 982, 540, 50, 25); ctx.fillStyle = theme.footerFill; ctx.fill();
     ctx.fillStyle = theme.footerText; ctx.font = '21px Prompt, sans-serif';
-    ctx.fillText('🎁 กิจกรรมต้นคริสต์มาส 3 มิติ รพ.ศรีวิไล 2570', 450, 1014);
+    fillTextCentered(ctx, '🎁 กิจกรรมต้นคริสต์มาส 3 มิติ รพ.ศรีวิไล 2570', 450, 1014, 510);
+
+    const previewImg = document.getElementById('card-preview-img');
+    if (previewImg) previewImg.src = canvas.toDataURL('image/png');
     if (typeof onDone === 'function') onDone();
   }
 
-  if (cachedLogoImg) paint(cachedLogoImg);
-  else {
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = function() { cachedLogoImg = img; paint(img); };
-    img.onerror = function() { paint(null); };
-    img.src = LOGO_URL;
-  }
+  ensureLogoLoaded().then(paint);
 }
 
 function downloadWishCardPNG() {
@@ -870,10 +1019,7 @@ function downloadWishCardPNG() {
   const canvas = document.getElementById('card-preview-canvas');
   if (!canvas) return;
   renderWishCardCanvas(canvas, currentWishObj, selectedCardTheme, function() {
-    const link = document.createElement('a');
-    link.download = 'SWL-Wish-2570-' + selectedCardTheme + '.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+    smartSaveCanvas(canvas, 'SWL-Wish-2570-' + selectedCardTheme + '.png', 'การ์ดคำอวยพร รพ.ศรีวิไล 2570');
   });
 }
 
@@ -1421,86 +1567,80 @@ function shakeSiamsi() {
   cup.classList.add('shaking');
   playSiamsiRattle();
 
-  setTimeout(function() {
+  setTimeout(async function() {
     cup.classList.remove('shaking');
     currentSiamsi = SIAMSI_LIST[Math.floor(Math.random() * SIAMSI_LIST.length)];
 
-    document.getElementById('siamsi-num').textContent = 'เซียมซีใบที่ ' + currentSiamsi.num;
-    document.getElementById('siamsi-level').textContent = currentSiamsi.level;
-    document.getElementById('siamsi-title').textContent = currentSiamsi.title;
-    document.getElementById('siamsi-desc').textContent = currentSiamsi.desc;
-    document.getElementById('siamsi-color').textContent = currentSiamsi.color;
-    document.getElementById('siamsi-luckynum').textContent = currentSiamsi.lucky;
-
+    await renderSiamsiCanvas(currentSiamsi);
     document.getElementById('siamsi-cup-stage').classList.add('hidden');
     document.getElementById('siamsi-result-stage').classList.remove('hidden');
     launchConfetti();
   }, 1150);
 }
 
-function downloadSiamsiPNG() {
-  if (!currentSiamsi) return;
-  const s = currentSiamsi;
-  const canvas = document.createElement('canvas');
+async function renderSiamsiCanvas(s) {
+  const canvas = document.getElementById('siamsi-canvas');
+  if (!canvas || !s) return null;
   canvas.width = 900; canvas.height = 1200;
   const ctx = canvas.getContext('2d');
 
-  function paint(logoImg) {
-    const grad = ctx.createLinearGradient(0, 0, 900, 1200);
-    grad.addColorStop(0, '#d62828'); grad.addColorStop(0.5, '#b5172a'); grad.addColorStop(1, '#800f2f');
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, 900, 1200);
-
-    traceRoundRect(ctx, 36, 36, 828, 1128, 32); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; ctx.stroke();
-    traceRoundRect(ctx, 52, 52, 796, 1096, 24); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
-
-    ctx.beginPath(); ctx.arc(450, 140, 68, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4; ctx.stroke();
-    if (logoImg) { try { ctx.drawImage(logoImg, 396, 86, 108, 108); } catch (e) {} }
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff3b0'; ctx.font = 'bold 34px Prompt, sans-serif';
-    ctx.fillText('🎋 เซียมซีมงคลปีใหม่ 2570 🎋', 450, 260);
-    ctx.fillStyle = '#ffffff'; ctx.font = '500 24px Prompt, sans-serif';
-    ctx.fillText('โรงพยาบาลศรีวิไล', 450, 300);
-
-    traceRoundRect(ctx, 80, 345, 740, 660, 28); ctx.fillStyle = '#fffdf5'; ctx.fill();
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.stroke();
-
-    traceRoundRect(ctx, 300, 322, 300, 48, 24); ctx.fillStyle = '#1b8a5a'; ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px Prompt, sans-serif';
-    ctx.fillText('ใบที่ ' + s.num + ' • ' + s.level.split(' ')[0], 450, 354);
-
-    ctx.fillStyle = '#f59e0b'; ctx.font = '28px sans-serif';
-    ctx.fillText(s.level.split(' ')[1] || '⭐⭐⭐⭐⭐', 450, 422);
-
-    ctx.fillStyle = '#c1121f'; ctx.font = 'bold 34px Prompt, sans-serif';
-    const titleLines = wrapThaiText(ctx, s.title, 640);
-    titleLines.forEach(function(l, idx) { ctx.fillText(l, 450, 490 + idx * 46); });
-
-    ctx.fillStyle = '#1e293b'; ctx.font = '400 28px Prompt, sans-serif';
-    const descLines = wrapThaiText(ctx, s.desc, 640);
-    const descStart = 595 + (titleLines.length - 1) * 35;
-    descLines.forEach(function(l, idx) { ctx.fillText(l, 450, descStart + idx * 44); });
-
-    traceRoundRect(ctx, 120, 885, 660, 82, 18); ctx.fillStyle = '#fff3d6'; ctx.fill();
-    ctx.fillStyle = '#1d3557'; ctx.font = 'bold 24px Prompt, sans-serif';
-    ctx.fillText('🎨 สีมงคล: ' + s.color + '     |     🍀 เลขนำโชค: ' + s.lucky, 450, 934);
-
-    ctx.fillStyle = '#fff3b0'; ctx.font = '22px Prompt, sans-serif';
-    ctx.fillText('✨ สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ รพ.ศรีวิไล 2570 ✨', 450, 1085);
-
-    const link = document.createElement('a');
-    link.download = 'SWL-Siamsi-2570-No' + s.num + '.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch (e) {}
   }
+  const logoImg = await ensureLogoLoaded();
 
-  if (cachedLogoImg) paint(cachedLogoImg);
-  else {
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = function() { cachedLogoImg = img; paint(img); };
-    img.onerror = function() { paint(null); };
-    img.src = LOGO_URL;
+  const grad = ctx.createLinearGradient(0, 0, 900, 1200);
+  grad.addColorStop(0, '#d62828'); grad.addColorStop(0.5, '#b5172a'); grad.addColorStop(1, '#800f2f');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 900, 1200);
+
+  traceRoundRect(ctx, 36, 36, 828, 1128, 32); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; ctx.stroke();
+  traceRoundRect(ctx, 52, 52, 796, 1096, 24); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(450, 140, 68, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4; ctx.stroke();
+  if (logoImg) { try { ctx.drawImage(logoImg, 396, 86, 108, 108); } catch (e) {} }
+
+  ctx.fillStyle = '#fff3b0'; ctx.font = 'bold 34px Prompt, sans-serif';
+  fillTextCentered(ctx, '🎋 เซียมซีมงคลปีใหม่ 2570 🎋', 450, 260, 760);
+  ctx.fillStyle = '#ffffff'; ctx.font = '500 24px Prompt, sans-serif';
+  fillTextCentered(ctx, 'โรงพยาบาลศรีวิไล', 450, 300, 700);
+
+  traceRoundRect(ctx, 80, 345, 740, 660, 28); ctx.fillStyle = '#fffdf5'; ctx.fill();
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.stroke();
+
+  traceRoundRect(ctx, 300, 322, 300, 48, 24); ctx.fillStyle = '#1b8a5a'; ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px Prompt, sans-serif';
+  fillTextCentered(ctx, 'ใบที่ ' + s.num + ' • ' + s.level.split(' ')[0], 450, 354, 280);
+
+  ctx.fillStyle = '#f59e0b'; ctx.font = '28px sans-serif';
+  fillTextCentered(ctx, s.level.split(' ')[1] || '⭐⭐⭐⭐⭐', 450, 422, 400);
+
+  ctx.fillStyle = '#c1121f'; ctx.font = 'bold 34px Prompt, sans-serif';
+  const titleLines = wrapThaiText(ctx, s.title, 640);
+  titleLines.forEach(function(l, idx) { fillTextCentered(ctx, l, 450, 490 + idx * 46, 660); });
+
+  ctx.fillStyle = '#1e293b'; ctx.font = '400 28px Prompt, sans-serif';
+  const descLines = wrapThaiText(ctx, s.desc, 640);
+  const descStart = 595 + (titleLines.length - 1) * 35;
+  descLines.forEach(function(l, idx) { fillTextCentered(ctx, l, 450, descStart + idx * 44, 660); });
+
+  traceRoundRect(ctx, 120, 885, 660, 82, 18); ctx.fillStyle = '#fff3d6'; ctx.fill();
+  ctx.fillStyle = '#1d3557'; ctx.font = 'bold 24px Prompt, sans-serif';
+  fillTextCentered(ctx, '🎨 สีมงคล: ' + s.color + '   |   🍀 เลขนำโชค: ' + s.lucky, 450, 934, 620);
+
+  ctx.fillStyle = '#fff3b0'; ctx.font = '22px Prompt, sans-serif';
+  fillTextCentered(ctx, '✨ สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ รพ.ศรีวิไล 2570 ✨', 450, 1085, 780);
+
+  const imgEl = document.getElementById('siamsi-result-img');
+  if (imgEl) imgEl.src = canvas.toDataURL('image/png');
+  return canvas;
+}
+
+async function downloadSiamsiPNG() {
+  if (!currentSiamsi) return;
+  const canvas = await renderSiamsiCanvas(currentSiamsi);
+  if (canvas) {
+    await smartSaveCanvas(canvas, 'SWL-Siamsi-2570-No' + currentSiamsi.num + '.png', 'เซียมซีมงคล 2570 รพ.ศรีวิไล');
   }
 }
 
@@ -1755,15 +1895,16 @@ function undoLastPbShot() {
   renderPbThumbnails();
 }
 
-function drawPbOverlayPreview() {
+async function drawPbOverlayPreview() {
   const overlay = document.getElementById('pb-overlay-canvas');
   if (!overlay) return;
   const ctx = overlay.getContext('2d');
+  const logoImg = await ensureLogoLoaded();
 
   if (pbSelectedLayout === 'single') {
     overlay.width = 900; overlay.height = 1200;
     ctx.clearRect(0, 0, 900, 1200);
-    drawSingleFrame(ctx, pbSelectedFrame, cachedLogoImg);
+    drawSingleFrame(ctx, pbSelectedFrame, logoImg);
   } else {
     overlay.width = 800; overlay.height = 600;
     ctx.clearRect(0, 0, 800, 600);
@@ -1772,16 +1913,6 @@ function drawPbOverlayPreview() {
     ctx.lineWidth = 8;
     traceRoundRect(ctx, 22, 22, 756, 556, 32);
     ctx.stroke();
-  }
-
-  if (!cachedLogoImg) {
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = function() {
-      cachedLogoImg = img;
-      drawPbOverlayPreview();
-      if (pbShots.length >= getPbRequiredShots()) renderPbFinalCanvas();
-    };
-    img.src = LOGO_URL;
   }
 }
 
@@ -1941,14 +2072,15 @@ function retakePbPhoto() {
   if (!pbStream) startPbCamera();
 }
 
-function downloadPbPhoto() {
+async function downloadPbPhoto() {
   const resCanvas = document.getElementById('pb-result-canvas');
   if (!resCanvas || pbShots.length < getPbRequiredShots()) return;
-  renderPbFinalCanvas();
-  const link = document.createElement('a');
-  link.download = 'SWL-PhotoBooth-2570-' + pbSelectedLayout + '-' + pbSelectedFrame + '.png';
-  link.href = resCanvas.toDataURL('image/png');
-  link.click();
+  await renderPbFinalCanvas();
+  await smartSaveCanvas(
+    resCanvas,
+    'SWL-PhotoBooth-2570-' + pbSelectedLayout + '-' + pbSelectedFrame + '.png',
+    'โฟโต้บูธ รพ.ศรีวิไล 2570'
+  );
 }
 
 // ตัวช่วยวาด Canvas
@@ -2055,9 +2187,14 @@ function paintStripBackground(ctx, w, h, theme) {
 }
 
 // ประกอบภาพผลลัพธ์ตามเลย์เอาต์และธีมที่เลือก
-function renderPbFinalCanvas() {
+async function renderPbFinalCanvas() {
   const resCanvas = document.getElementById('pb-result-canvas');
   if (!resCanvas || pbShots.length < getPbRequiredShots()) return;
+
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch (e) {}
+  }
+  const logoImg = await ensureLogoLoaded();
 
   const cfg = PB_LAYOUT_CONFIG[pbSelectedLayout] || PB_LAYOUT_CONFIG.strip3;
   const theme = PB_THEMES[pbSelectedFrame] || PB_THEMES.midnight;
@@ -2068,101 +2205,88 @@ function renderPbFinalCanvas() {
 
   if (pbSelectedLayout === 'single') {
     drawCoverMediaAt(ctx, pbShots[0], pbShots[0].width, pbShots[0].height, 0, 0, 900, 1200);
-    drawSingleFrame(ctx, pbSelectedFrame, cachedLogoImg);
-    return;
+    drawSingleFrame(ctx, pbSelectedFrame, logoImg);
+  } else {
+    paintStripBackground(ctx, cfg.w, cfg.h, theme);
+
+    if (pbSelectedLayout === 'strip2') {
+      drawPbLogoCircle(ctx, 375, 86, 44, logoImg, theme.border);
+      ctx.fillStyle = theme.titleColor; ctx.font = 'bold 30px Prompt, sans-serif';
+      fillTextCentered(ctx, 'Merry Christmas & Happy New Year 2570', 375, 166, 680);
+
+      drawRoundedPhotoSlot(ctx, pbShots[0], 45, 194, 660, 465, 28, theme.slotBorder);
+      drawRoundedPhotoSlot(ctx, pbShots[1], 45, 686, 660, 465, 28, theme.slotBorder);
+
+      ctx.font = '44px sans-serif';
+      fillTextCentered(ctx, theme.iconsBottom[0], 95, 1260);
+      fillTextCentered(ctx, theme.iconsBottom[1], 655, 1260);
+
+      ctx.fillStyle = theme.titleColor; ctx.font = 'bold 34px Prompt, sans-serif';
+      fillTextCentered(ctx, 'โรงพยาบาลศรีวิไล ประจำปี 2570', 375, 1244, 520);
+      ctx.fillStyle = theme.subColor; ctx.font = '500 22px Prompt, sans-serif';
+      fillTextCentered(ctx, '✨ ความสุขและรอยยิ้มส่งท้ายปีเก่า ต้อนรับปีใหม่ ✨', 375, 1288, 660);
+
+    } else if (pbSelectedLayout === 'strip3') {
+      drawPbLogoCircle(ctx, 300, 88, 46, logoImg, theme.border);
+      ctx.font = '44px sans-serif';
+      fillTextCentered(ctx, theme.iconsTop[0], 92, 102);
+      fillTextCentered(ctx, theme.iconsTop[1], 508, 102);
+
+      ctx.fillStyle = theme.titleColor; ctx.font = 'bold 54px Prompt, sans-serif';
+      fillTextCentered(ctx, '2570', 300, 192, 500);
+      ctx.fillStyle = theme.subColor; ctx.font = '600 20px Prompt, sans-serif';
+      fillTextCentered(ctx, 'MERRY CHRISTMAS & HAPPY NEW YEAR', 300, 224, 520);
+
+      drawRoundedPhotoSlot(ctx, pbShots[0], 42, 250, 516, 420, 28, theme.slotBorder);
+      drawRoundedPhotoSlot(ctx, pbShots[1], 42, 698, 516, 420, 28, theme.slotBorder);
+      drawRoundedPhotoSlot(ctx, pbShots[2], 42, 1146, 516, 420, 28, theme.slotBorder);
+
+      ctx.font = '46px sans-serif';
+      fillTextCentered(ctx, theme.iconsBottom[0], 92, 1692);
+      fillTextCentered(ctx, theme.iconsBottom[1], 508, 1692);
+
+      ctx.fillStyle = theme.titleColor; ctx.font = 'bold 32px Prompt, sans-serif';
+      fillTextCentered(ctx, 'โรงพยาบาลศรีวิไล', 300, 1665, 420);
+      ctx.fillStyle = theme.subColor; ctx.font = '500 21px Prompt, sans-serif';
+      fillTextCentered(ctx, 'สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่', 300, 1705, 440);
+      ctx.fillStyle = theme.accentColor; ctx.font = '500 18px Prompt, sans-serif';
+      fillTextCentered(ctx, 'SWL PHOTOBOOTH • 2027', 300, 1742, 440);
+
+    } else if (pbSelectedLayout === 'strip3mid') {
+      drawRoundedPhotoSlot(ctx, pbShots[0], 42, 48, 516, 420, 28, theme.slotBorder);
+
+      drawPbLogoCircle(ctx, 300, 548, 48, logoImg, theme.border);
+      ctx.font = '48px sans-serif';
+      fillTextCentered(ctx, theme.iconsTop[0], 94, 645);
+      fillTextCentered(ctx, theme.iconsTop[1], 506, 645);
+
+      ctx.fillStyle = theme.titleColor; ctx.font = 'bold 74px Prompt, sans-serif';
+      fillTextCentered(ctx, '2570', 300, 672, 420);
+
+      ctx.fillStyle = theme.subColor; ctx.font = '600 22px Prompt, sans-serif';
+      fillTextCentered(ctx, 'HAPPY NEW YEAR CELEBRATION', 300, 718, 520);
+
+      ctx.fillStyle = theme.accentColor; ctx.font = 'bold 26px Prompt, sans-serif';
+      fillTextCentered(ctx, 'โรงพยาบาลศรีวิไล', 300, 764, 480);
+
+      ctx.strokeStyle = theme.border; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(150, 792); ctx.lineTo(450, 792); ctx.stroke();
+
+      drawRoundedPhotoSlot(ctx, pbShots[1], 42, 826, 516, 420, 28, theme.slotBorder);
+      drawRoundedPhotoSlot(ctx, pbShots[2], 42, 1274, 516, 420, 28, theme.slotBorder);
+
+      ctx.fillStyle = theme.titleColor; ctx.font = '600 21px Prompt, sans-serif';
+      fillTextCentered(ctx, '🎄 สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ 2570 ✨', 300, 1748, 520);
+    }
   }
 
-  paintStripBackground(ctx, cfg.w, cfg.h, theme);
-  ctx.textAlign = 'center';
-
-  if (pbSelectedLayout === 'strip2') {
-    drawPbLogoCircle(ctx, 375, 86, 44, cachedLogoImg, theme.border);
-    ctx.fillStyle = theme.titleColor;
-    ctx.font = 'bold 30px Prompt, sans-serif';
-    ctx.fillText('Merry Christmas & Happy New Year 2570', 375, 166);
-
-    drawRoundedPhotoSlot(ctx, pbShots[0], 45, 194, 660, 465, 28, theme.slotBorder);
-    drawRoundedPhotoSlot(ctx, pbShots[1], 45, 686, 660, 465, 28, theme.slotBorder);
-
-    ctx.font = '44px sans-serif';
-    ctx.fillText(theme.iconsBottom[0], 95, 1260);
-    ctx.fillText(theme.iconsBottom[1], 655, 1260);
-
-    ctx.fillStyle = theme.titleColor;
-    ctx.font = 'bold 34px Prompt, sans-serif';
-    ctx.fillText('โรงพยาบาลศรีวิไล ประจำปี 2570', 375, 1244);
-    ctx.fillStyle = theme.subColor;
-    ctx.font = '500 22px Prompt, sans-serif';
-    ctx.fillText('✨ ความสุขและรอยยิ้มส่งท้ายปีเก่า ต้อนรับปีใหม่ ✨', 375, 1288);
-
-  } else if (pbSelectedLayout === 'strip3') {
-    drawPbLogoCircle(ctx, 300, 88, 46, cachedLogoImg, theme.border);
-    ctx.font = '44px sans-serif';
-    ctx.fillText(theme.iconsTop[0], 92, 102);
-    ctx.fillText(theme.iconsTop[1], 508, 102);
-
-    ctx.fillStyle = theme.titleColor;
-    ctx.font = 'bold 54px Prompt, sans-serif';
-    ctx.fillText('2570', 300, 192);
-    ctx.fillStyle = theme.subColor;
-    ctx.font = '600 20px Prompt, sans-serif';
-    ctx.fillText('MERRY CHRISTMAS & HAPPY NEW YEAR', 300, 224);
-
-    drawRoundedPhotoSlot(ctx, pbShots[0], 42, 250, 516, 420, 28, theme.slotBorder);
-    drawRoundedPhotoSlot(ctx, pbShots[1], 42, 698, 516, 420, 28, theme.slotBorder);
-    drawRoundedPhotoSlot(ctx, pbShots[2], 42, 1146, 516, 420, 28, theme.slotBorder);
-
-    ctx.font = '46px sans-serif';
-    ctx.fillText(theme.iconsBottom[0], 92, 1692);
-    ctx.fillText(theme.iconsBottom[1], 508, 1692);
-
-    ctx.fillStyle = theme.titleColor;
-    ctx.font = 'bold 32px Prompt, sans-serif';
-    ctx.fillText('โรงพยาบาลศรีวิไล', 300, 1665);
-    ctx.fillStyle = theme.subColor;
-    ctx.font = '500 21px Prompt, sans-serif';
-    ctx.fillText('สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่', 300, 1705);
-    ctx.fillStyle = theme.accentColor;
-    ctx.font = '500 18px Prompt, sans-serif';
-    ctx.fillText('SWL PHOTOBOOTH • 2027', 300, 1742);
-
-  } else if (pbSelectedLayout === 'strip3mid') {
-    drawRoundedPhotoSlot(ctx, pbShots[0], 42, 48, 516, 420, 28, theme.slotBorder);
-
-    drawPbLogoCircle(ctx, 300, 548, 48, cachedLogoImg, theme.border);
-    ctx.font = '48px sans-serif';
-    ctx.fillText(theme.iconsTop[0], 94, 645);
-    ctx.fillText(theme.iconsTop[1], 506, 645);
-
-    ctx.fillStyle = theme.titleColor;
-    ctx.font = 'bold 74px Prompt, sans-serif';
-    ctx.fillText('2570', 300, 672);
-
-    ctx.fillStyle = theme.subColor;
-    ctx.font = '600 22px Prompt, sans-serif';
-    ctx.fillText('HAPPY NEW YEAR CELEBRATION', 300, 718);
-
-    ctx.fillStyle = theme.accentColor;
-    ctx.font = 'bold 26px Prompt, sans-serif';
-    ctx.fillText('โรงพยาบาลศรีวิไล', 300, 764);
-
-    ctx.strokeStyle = theme.border;
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(150, 792); ctx.lineTo(450, 792); ctx.stroke();
-
-    drawRoundedPhotoSlot(ctx, pbShots[1], 42, 826, 516, 420, 28, theme.slotBorder);
-    drawRoundedPhotoSlot(ctx, pbShots[2], 42, 1274, 516, 420, 28, theme.slotBorder);
-
-    ctx.fillStyle = theme.titleColor;
-    ctx.font = '600 21px Prompt, sans-serif';
-    ctx.fillText('🎄 สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ 2570 ✨', 300, 1748);
-  }
+  const resImg = document.getElementById('pb-result-img');
+  if (resImg) resImg.src = resCanvas.toDataURL('image/png');
 }
 
 function drawSingleFrame(ctx, frameKey, logoImg) {
   const theme = PB_THEMES[frameKey] || PB_THEMES.midnight;
   ctx.save();
-  ctx.textAlign = 'center';
 
   if (frameKey === 'polaroid') {
     ctx.fillStyle = '#fffdf7';
@@ -2174,11 +2298,13 @@ function drawSingleFrame(ctx, frameKey, logoImg) {
 
     drawPbLogoCircle(ctx, 145, 1078, 56, logoImg, '#f4a261');
     ctx.textAlign = 'left';
+    if ('direction' in ctx) ctx.direction = 'ltr';
     ctx.fillStyle = '#c1121f'; ctx.font = 'bold 34px Prompt, sans-serif';
-    ctx.fillText('สุขสันต์วันคริสต์มาส & ปีใหม่ 2570', 228, 1062);
+    ctx.fillText('สุขสันต์วันคริสต์มาส & ปีใหม่ 2570', 228, 1062, 620);
     ctx.fillStyle = '#1b8a5a'; ctx.font = '600 26px Prompt, sans-serif';
-    ctx.fillText('ความทรงจำดีๆ @ โรงพยาบาลศรีวิไล 🎄✨', 228, 1110);
-    ctx.textAlign = 'center'; ctx.font = '50px sans-serif'; ctx.fillText('🎀', 812, 92);
+    ctx.fillText('ความทรงจำดีๆ @ โรงพยาบาลศรีวิไล 🎄✨', 228, 1110, 620);
+    ctx.font = '50px sans-serif';
+    fillTextCentered(ctx, '🎀', 812, 92);
   } else {
     ctx.strokeStyle = theme.bgStops[0]; ctx.lineWidth = 44; ctx.strokeRect(22, 22, 856, 1156);
     ctx.strokeStyle = theme.border; ctx.lineWidth = 6; ctx.strokeRect(44, 44, 812, 1112);
@@ -2191,17 +2317,17 @@ function drawSingleFrame(ctx, frameKey, logoImg) {
     ctx.fillRect(44, 960, 812, 196);
 
     ctx.font = '58px sans-serif';
-    ctx.fillText(theme.iconsTop[0], 106, 118);
-    ctx.fillText(theme.iconsTop[1], 794, 118);
-    ctx.fillText(theme.iconsBottom[0], 106, 1102);
-    ctx.fillText(theme.iconsBottom[1], 794, 1102);
+    fillTextCentered(ctx, theme.iconsTop[0], 106, 118);
+    fillTextCentered(ctx, theme.iconsTop[1], 794, 118);
+    fillTextCentered(ctx, theme.iconsBottom[0], 106, 1102);
+    fillTextCentered(ctx, theme.iconsBottom[1], 794, 1102);
 
     drawPbLogoCircle(ctx, 450, 98, 52, logoImg, theme.border);
 
     ctx.fillStyle = theme.titleColor; ctx.font = 'bold 36px Prompt, sans-serif';
-    ctx.fillText('Merry Christmas & Happy New Year 2570', 450, 1076);
+    fillTextCentered(ctx, 'Merry Christmas & Happy New Year 2570', 450, 1076, 700);
     ctx.fillStyle = theme.subColor; ctx.font = '600 26px Prompt, sans-serif';
-    ctx.fillText('โรงพยาบาลศรีวิไล', 450, 1124);
+    fillTextCentered(ctx, 'โรงพยาบาลศรีวิไล', 450, 1124, 650);
   }
   ctx.restore();
 }

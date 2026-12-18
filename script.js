@@ -809,12 +809,6 @@ function selectCardTheme(themeKey) {
 function renderWishCardCanvas(canvas, data, themeKey, onDone) {
   const theme = CARD_THEMES[themeKey] || CARD_THEMES.red, ctx = canvas.getContext('2d');
   canvas.width = 900; canvas.height = 1120;
-  function drawRoundRect(x, y, w, h, r) {
-    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
-  }
   function paint(logoImg) {
     const grad = ctx.createLinearGradient(0, 0, 900, 1120);
     grad.addColorStop(0, theme.bgStops[0]); grad.addColorStop(0.5, theme.bgStops[1]); grad.addColorStop(1, theme.bgStops[2]);
@@ -826,8 +820,8 @@ function renderWishCardCanvas(canvas, data, themeKey, onDone) {
     ctx.fillStyle = theme.sparkleColor; ctx.font = '30px sans-serif';
     for (let i = 0; i < 20; i++) ctx.fillText(i % 2 === 0 ? '\u2744' : '\u2728', 55 + (i * 137) % 790, 75 + (i * 193) % 970);
 
-    drawRoundRect(34, 34, 832, 1052, 34); ctx.strokeStyle = theme.outerBorder; ctx.lineWidth = 6; ctx.stroke();
-    drawRoundRect(48, 48, 804, 1024, 26); ctx.strokeStyle = theme.innerBorder; ctx.lineWidth = 2; ctx.stroke();
+    traceRoundRect(ctx, 34, 34, 832, 1052, 34); ctx.strokeStyle = theme.outerBorder; ctx.lineWidth = 6; ctx.stroke();
+    traceRoundRect(ctx, 48, 48, 804, 1024, 26); ctx.strokeStyle = theme.innerBorder; ctx.lineWidth = 2; ctx.stroke();
 
     ctx.beginPath(); ctx.arc(450, 145, 72, 0, Math.PI * 2);
     ctx.fillStyle = theme.logoBg; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = theme.logoStroke; ctx.stroke();
@@ -840,10 +834,10 @@ function renderWishCardCanvas(canvas, data, themeKey, onDone) {
     ctx.fillText('โรงพยาบาลศรีวิไล', 450, 310);
 
     ctx.save(); ctx.shadowColor = theme.boxShadow; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
-    drawRoundRect(82, 355, 736, 455, 28); ctx.fillStyle = theme.boxFill; ctx.fill(); ctx.restore();
-    drawRoundRect(82, 355, 736, 455, 28); ctx.strokeStyle = theme.boxStroke; ctx.lineWidth = 4; ctx.stroke();
+    traceRoundRect(ctx, 82, 355, 736, 455, 28); ctx.fillStyle = theme.boxFill; ctx.fill(); ctx.restore();
+    traceRoundRect(ctx, 82, 355, 736, 455, 28); ctx.strokeStyle = theme.boxStroke; ctx.lineWidth = 4; ctx.stroke();
 
-    drawRoundRect(300, 333, 300, 44, 22); ctx.fillStyle = theme.tagFill; ctx.fill();
+    traceRoundRect(ctx, 300, 333, 300, 44, 22); ctx.fillStyle = theme.tagFill; ctx.fill();
     ctx.fillStyle = theme.tagText; ctx.font = 'bold 21px Prompt, sans-serif';
     ctx.fillText('🎄 คำอวยพรและกำลังใจ ✨', 450, 362);
 
@@ -856,7 +850,7 @@ function renderWishCardCanvas(canvas, data, themeKey, onDone) {
     ctx.fillText('จาก: ' + (data.name || 'ไม่ระบุชื่อ'), 450, 882);
     if (data.department) { ctx.fillStyle = theme.deptColor; ctx.font = '23px Prompt, sans-serif'; ctx.fillText(data.department, 450, 926); }
 
-    drawRoundRect(180, 982, 540, 50, 25); ctx.fillStyle = theme.footerFill; ctx.fill();
+    traceRoundRect(ctx, 180, 982, 540, 50, 25); ctx.fillStyle = theme.footerFill; ctx.fill();
     ctx.fillStyle = theme.footerText; ctx.font = '21px Prompt, sans-serif';
     ctx.fillText('🎁 กิจกรรมต้นคริสต์มาส 3 มิติ รพ.ศรีวิไล 2570', 450, 1014);
     if (typeof onDone === 'function') onDone();
@@ -1451,21 +1445,13 @@ function downloadSiamsiPNG() {
   canvas.width = 900; canvas.height = 1200;
   const ctx = canvas.getContext('2d');
 
-  function roundRect(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
-  }
-
   function paint(logoImg) {
     const grad = ctx.createLinearGradient(0, 0, 900, 1200);
     grad.addColorStop(0, '#d62828'); grad.addColorStop(0.5, '#b5172a'); grad.addColorStop(1, '#800f2f');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 900, 1200);
 
-    roundRect(36, 36, 828, 1128, 32); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; ctx.stroke();
-    roundRect(52, 52, 796, 1096, 24); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+    traceRoundRect(ctx, 36, 36, 828, 1128, 32); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; ctx.stroke();
+    traceRoundRect(ctx, 52, 52, 796, 1096, 24); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
 
     ctx.beginPath(); ctx.arc(450, 140, 68, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4; ctx.stroke();
@@ -1477,10 +1463,10 @@ function downloadSiamsiPNG() {
     ctx.fillStyle = '#ffffff'; ctx.font = '500 24px Prompt, sans-serif';
     ctx.fillText('โรงพยาบาลศรีวิไล', 450, 300);
 
-    roundRect(80, 345, 740, 660, 28); ctx.fillStyle = '#fffdf5'; ctx.fill();
+    traceRoundRect(ctx, 80, 345, 740, 660, 28); ctx.fillStyle = '#fffdf5'; ctx.fill();
     ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.stroke();
 
-    roundRect(300, 322, 300, 48, 24); ctx.fillStyle = '#1b8a5a'; ctx.fill();
+    traceRoundRect(ctx, 300, 322, 300, 48, 24); ctx.fillStyle = '#1b8a5a'; ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px Prompt, sans-serif';
     ctx.fillText('ใบที่ ' + s.num + ' • ' + s.level.split(' ')[0], 450, 354);
 
@@ -1496,7 +1482,7 @@ function downloadSiamsiPNG() {
     const descStart = 595 + (titleLines.length - 1) * 35;
     descLines.forEach(function(l, idx) { ctx.fillText(l, 450, descStart + idx * 44); });
 
-    roundRect(120, 885, 660, 82, 18); ctx.fillStyle = '#fff3d6'; ctx.fill();
+    traceRoundRect(ctx, 120, 885, 660, 82, 18); ctx.fillStyle = '#fff3d6'; ctx.fill();
     ctx.fillStyle = '#1d3557'; ctx.font = 'bold 24px Prompt, sans-serif';
     ctx.fillText('🎨 สีมงคล: ' + s.color + '     |     🍀 เลขนำโชค: ' + s.lucky, 450, 934);
 
@@ -1523,10 +1509,10 @@ function downloadSiamsiPNG() {
 // ==========================================
 let pbStream = null;
 let pbFacingMode = 'user';
-let pbSelectedLayout = 'strip3';   // 'strip3' | 'strip3mid' | 'strip2' | 'single'
-let pbSelectedFrame = 'midnight';  // 'midnight' | 'classic' | 'gold2570' | 'polaroid' | 'santa'
-let pbTimerEnabled = true;         // เปิดนับถอยหลัง 3 วิ เป็นค่าเริ่มต้นให้ถ่ายสตริปสนุกๆ
-let pbShots = [];                  // เก็บภาพดิบแต่ละช็อต (Array of Canvas)
+let pbSelectedLayout = 'strip3';
+let pbSelectedFrame = 'midnight';
+let pbTimerEnabled = true;
+let pbShots = [];
 let pbIsCapturingSeq = false;
 let pbSeqCancelToken = 0;
 
@@ -1610,6 +1596,12 @@ function openPhotoBooth() {
   pbIsCapturingSeq = false;
   pbSeqCancelToken++;
 
+  const timerBtn = document.getElementById('btn-pb-timer');
+  if (timerBtn) {
+    timerBtn.textContent = pbTimerEnabled ? '⏱️ 3วิ: เปิด' : '⏱️ 3วิ: ปิด';
+    timerBtn.classList.toggle('active', pbTimerEnabled);
+  }
+
   document.getElementById('photobooth-modal').classList.remove('hidden');
   updatePbLayoutUI();
   updatePbFrameButtons();
@@ -1684,7 +1676,6 @@ function selectPbLayout(layoutKey) {
   updatePbLayoutUI();
 
   const req = getPbRequiredShots();
-  // ถ้าถ่ายไว้ครบหรือมากกว่าเลย์เอาต์ใหม่แล้ว แสดงผลลัพธ์ใหม่ทันทีโดยไม่ต้องถ่ายใหม่
   if (pbShots.length >= req) {
     showPbResultMode();
   } else {
@@ -1740,9 +1731,7 @@ function renderPbThumbnails() {
     }
   }
 
-  if (undoBtn) {
-    undoBtn.classList.toggle('hidden', pbShots.length === 0 || pbIsCapturingSeq);
-  }
+  if (undoBtn) undoBtn.classList.toggle('hidden', pbShots.length === 0 || pbIsCapturingSeq);
 
   if (!listEl) return;
   listEl.innerHTML = '';
@@ -1776,7 +1765,6 @@ function drawPbOverlayPreview() {
     ctx.clearRect(0, 0, 900, 1200);
     drawSingleFrame(ctx, pbSelectedFrame, cachedLogoImg);
   } else {
-    // โหมดหลายภาพ: แสดงเส้นกรอบมุมสวยๆ เป็นไกด์จัดตำแหน่งใบหน้า
     overlay.width = 800; overlay.height = 600;
     ctx.clearRect(0, 0, 800, 600);
     const t = PB_THEMES[pbSelectedFrame] || PB_THEMES.midnight;
@@ -1837,13 +1825,9 @@ async function triggerPbCapture() {
 
   try {
     if (!pbTimerEnabled) {
-      // ปิดตั้งเวลา: กด 1 ครั้ง ถ่าย 1 ช็อต
       captureOneShotFromVideo();
-      if (pbShots.length >= req) {
-        showPbResultMode();
-      }
+      if (pbShots.length >= req) showPbResultMode();
     } else {
-      // เปิดตั้งเวลา 3 วิ: นับถอยหลังและถ่ายต่อเนื่องอัตโนมัติจนครบทุกช่อง!
       while (pbShots.length < req) {
         if (token !== pbSeqCancelToken) return;
         renderPbThumbnails();
@@ -1858,13 +1842,9 @@ async function triggerPbCapture() {
         if (token !== pbSeqCancelToken) return;
 
         captureOneShotFromVideo();
-        if (pbShots.length < req) {
-          await waitMs(750); // เว้นจังหวะเปลี่ยนท่าโพสก่อนเริ่มนับช็อตถัดไป
-        }
+        if (pbShots.length < req) await waitMs(750);
       }
-      if (token === pbSeqCancelToken && pbShots.length >= req) {
-        showPbResultMode();
-      }
+      if (token === pbSeqCancelToken && pbShots.length >= req) showPbResultMode();
     }
   } finally {
     pbIsCapturingSeq = false;
@@ -1910,7 +1890,6 @@ function handlePbFileUpload(event) {
   if (!files.length) return;
 
   const req = getPbRequiredShots();
-  // ถ้าเดิมถ่ายครบแล้วและกดอัปโหลดใหม่ ให้เริ่มล้างชุดเดิม
   if (pbShots.length >= req) pbShots = [];
 
   const toLoad = files.slice(0, req - pbShots.length);
@@ -1972,9 +1951,7 @@ function downloadPbPhoto() {
   link.click();
 }
 
-// ==========================================
-// ตัวช่วยวาด Canvas (มุมโค้ง, ครอปภาพ, โลโก้, พื้นหลัง)
-// ==========================================
+// ตัวช่วยวาด Canvas
 function traceRoundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -2016,9 +1993,7 @@ function drawRoundedPhotoSlot(ctx, imgCanvas, x, y, w, h, r, borderColor) {
   ctx.save();
   traceRoundRect(ctx, x, y, w, h, r);
   ctx.clip();
-  if (imgCanvas) {
-    drawCoverMediaAt(ctx, imgCanvas, imgCanvas.width, imgCanvas.height, x, y, w, h);
-  }
+  if (imgCanvas) drawCoverMediaAt(ctx, imgCanvas, imgCanvas.width, imgCanvas.height, x, y, w, h);
   ctx.restore();
 
   ctx.save();
@@ -2053,7 +2028,6 @@ function paintStripBackground(ctx, w, h, theme) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // แสงโบเก้ฟุ้งๆ
   for (let i = 0; i < 12; i++) {
     const bx = ((i * 197 + 60) % (w - 40)) + 20;
     const by = ((i * 263 + 80) % (h - 60)) + 30;
@@ -2064,7 +2038,6 @@ function paintStripBackground(ctx, w, h, theme) {
     ctx.fill();
   }
 
-  // ดาวระยิบระยับและเกล็ดหิมะรอบขอบสตริป
   ctx.fillStyle = theme.sparkle;
   ctx.font = '24px sans-serif';
   for (let j = 0; j < 26; j++) {
@@ -2073,7 +2046,6 @@ function paintStripBackground(ctx, w, h, theme) {
     ctx.fillText(j % 2 === 0 ? '\u2728' : '\u2744', sx, sy);
   }
 
-  // กรอบเส้นคู่รอบนอก
   ctx.strokeStyle = theme.border;
   ctx.lineWidth = 10;
   ctx.strokeRect(14, 14, w - 28, h - 28);
@@ -2082,9 +2054,7 @@ function paintStripBackground(ctx, w, h, theme) {
   ctx.strokeRect(24, 24, w - 48, h - 48);
 }
 
-// ==========================================
 // ประกอบภาพผลลัพธ์ตามเลย์เอาต์และธีมที่เลือก
-// ==========================================
 function renderPbFinalCanvas() {
   const resCanvas = document.getElementById('pb-result-canvas');
   if (!resCanvas || pbShots.length < getPbRequiredShots()) return;
@@ -2097,18 +2067,15 @@ function renderPbFinalCanvas() {
   ctx.clearRect(0, 0, cfg.w, cfg.h);
 
   if (pbSelectedLayout === 'single') {
-    // 1 ภาพเดี่ยว (900x1200)
     drawCoverMediaAt(ctx, pbShots[0], pbShots[0].width, pbShots[0].height, 0, 0, 900, 1200);
     drawSingleFrame(ctx, pbSelectedFrame, cachedLogoImg);
     return;
   }
 
-  // พื้นหลังสตริปสำหรับ 2 ภาพ / 3 ภาพ / 3 ภาพป้ายกลาง
   paintStripBackground(ctx, cfg.w, cfg.h, theme);
   ctx.textAlign = 'center';
 
   if (pbSelectedLayout === 'strip2') {
-    // เลย์เอาต์ 2 ภาพ (750 x 1350)
     drawPbLogoCircle(ctx, 375, 86, 44, cachedLogoImg, theme.border);
     ctx.fillStyle = theme.titleColor;
     ctx.font = 'bold 30px Prompt, sans-serif';
@@ -2129,7 +2096,6 @@ function renderPbFinalCanvas() {
     ctx.fillText('✨ ความสุขและรอยยิ้มส่งท้ายปีเก่า ต้อนรับปีใหม่ ✨', 375, 1288);
 
   } else if (pbSelectedLayout === 'strip3') {
-    // เลย์เอาต์ 3 ภาพ สตริปคลาสสิก (600 x 1800)
     drawPbLogoCircle(ctx, 300, 88, 46, cachedLogoImg, theme.border);
     ctx.font = '44px sans-serif';
     ctx.fillText(theme.iconsTop[0], 92, 102);
@@ -2161,10 +2127,8 @@ function renderPbFinalCanvas() {
     ctx.fillText('SWL PHOTOBOOTH • 2027', 300, 1742);
 
   } else if (pbSelectedLayout === 'strip3mid') {
-    // เลย์เอาต์ 3 ภาพ ป้ายคั่นกลาง (600 x 1800) แบบแถวที่ 4 ในภาพตัวอย่าง
     drawRoundedPhotoSlot(ctx, pbShots[0], 42, 48, 516, 420, 28, theme.slotBorder);
 
-    // ป้ายกราฟิกปีใหม่ 2570 คั่นระหว่างภาพที่ 1 และ 2
     drawPbLogoCircle(ctx, 300, 548, 48, cachedLogoImg, theme.border);
     ctx.font = '48px sans-serif';
     ctx.fillText(theme.iconsTop[0], 94, 645);
@@ -2182,7 +2146,6 @@ function renderPbFinalCanvas() {
     ctx.font = 'bold 26px Prompt, sans-serif';
     ctx.fillText('โรงพยาบาลศรีวิไล', 300, 764);
 
-    // เส้นตกแต่งเล็กๆ ใต้ป้ายกลาง
     ctx.strokeStyle = theme.border;
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(150, 792); ctx.lineTo(450, 792); ctx.stroke();
@@ -2196,7 +2159,6 @@ function renderPbFinalCanvas() {
   }
 }
 
-// วาดกรอบสำหรับโหมด 1 ภาพเดี่ยว (900x1200) ครบทั้ง 5 ธีม
 function drawSingleFrame(ctx, frameKey, logoImg) {
   const theme = PB_THEMES[frameKey] || PB_THEMES.midnight;
   ctx.save();

@@ -442,7 +442,6 @@ input:focus, textarea:focus { border-color: var(--gold); }
   border: 2px solid rgba(255, 209, 102, 0.45);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
 }
-/* โหมดหลายภาพ: ปรับกรอบกล้องเป็น 4:3 ให้ตรงสัดส่วนช่องสตริป จัดท่าถ่ายง่ายขึ้น */
 .pb-stage.mode-multi {
   max-width: 360px;
   aspect-ratio: 4 / 3;
@@ -513,7 +512,6 @@ input:focus, textarea:focus { border-color: var(--gold); }
   color: #e2e8f0;
 }
 
-/* แถบแสดงภาพย่อยที่ถ่ายแล้ว */
 .pb-thumbs-bar {
   width: 100%;
   max-width: 360px;
@@ -554,7 +552,6 @@ input:focus, textarea:focus { border-color: var(--gold); }
   object-fit: cover;
 }
 
-/* พื้นที่พรีวิวภาพสตริปที่เสร็จแล้ว */
 .pb-result-wrap {
   width: 100%;
   display: flex;

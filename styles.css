@@ -665,3 +665,62 @@ input:focus, textarea:focus { border-color: var(--gold); }
   .modal-container { max-height: 94vh; border-radius: 18px; }
   .modal-body { padding: 14px; gap: 14px; }
 }
+/* อัปเกรดพรีวิวรูปโฟโต้บูธแบบ <img> และหน้าต่างช่วยเซฟบนมือถือ */
+.pb-result-wrap {
+  flex-direction: column;
+  gap: 8px;
+}
+#pb-result-img {
+  max-height: 46vh;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  display: block;
+  -webkit-touch-callout: default !important;
+  user-select: auto;
+}
+.pb-save-tip {
+  font-size: 0.76rem;
+  color: #fff3b0;
+  text-align: center;
+}
+.save-img-box { max-width: 430px; max-height: 92vh; }
+.save-img-body {
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  overflow-y: auto;
+}
+.save-img-guide {
+  font-size: 0.85rem;
+  color: #fff3b0;
+  text-align: center;
+  line-height: 1.5;
+  background: rgba(255, 209, 102, 0.12);
+  border: 1px dashed rgba(255, 209, 102, 0.45);
+  padding: 10px 12px;
+  border-radius: 12px;
+  width: 100%;
+}
+.save-img-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 10px;
+  border-radius: 14px;
+}
+#save-img-preview {
+  max-height: 56vh;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  display: block;
+  -webkit-touch-callout: default !important;
+  user-select: auto;
+}

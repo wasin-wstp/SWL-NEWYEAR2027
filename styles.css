@@ -167,7 +167,7 @@ button { cursor: pointer; border: none; transition: all 0.2s ease; }
 .yt-player-wrap { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid rgba(255, 255, 255, 0.15); }
 .yt-player-wrap iframe { width: 100%; height: 100%; border: none; }
 
-/* การ์ดอ่านคำอวยพร (โทนครีมสว่างสดใสขอบทอง) */
+/* การ์ดอ่านคำอวยพร */
 .glass-card {
   position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%);
   z-index: 20; width: 90%; max-width: 450px;
@@ -202,6 +202,16 @@ button { cursor: pointer; border: none; transition: all 0.2s ease; }
 .close-btn { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.12); color: #fff; font-size: 0.9rem; }
 .glass-card .close-btn { background: rgba(193, 18, 31, 0.14); color: #b5172a; }
 
+/* เปิดสิทธิ์ให้แตะค้างบันทึกรูปลงแกลเลอรีบน iOS / Android / Facebook / LINE */
+.savable-img {
+  -webkit-touch-callout: default !important;
+  -webkit-user-select: auto !important;
+  user-select: auto !important;
+  pointer-events: auto !important;
+  touch-action: auto !important;
+  cursor: pointer;
+}
+
 /* การ์ดของขวัญ Lucky Draw */
 .lucky-box { max-width: 420px; text-align: center; background: linear-gradient(155deg, #d62828 0%, #9b0f1b 100%) !important; border: 2px solid #ffd166 !important; }
 .lucky-content { padding: 26px 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -212,7 +222,7 @@ button { cursor: pointer; border: none; transition: all 0.2s ease; }
 
 /* หน้าต่างเลือกธีมสีการ์ด PNG */
 .theme-modal-box { max-width: 440px; }
-.theme-modal-body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.theme-modal-body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px; align-items: center; overflow-y: auto; }
 .theme-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
 .theme-btn {
   background: rgba(255, 255, 255, 0.08); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.16);
@@ -220,8 +230,29 @@ button { cursor: pointer; border: none; transition: all 0.2s ease; }
 }
 .theme-btn.active { background: rgba(255, 209, 102, 0.22); border-color: var(--gold); color: var(--gold); font-weight: 600; }
 .theme-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #ffffff; display: inline-block; }
-.theme-preview-wrap { width: 100%; display: flex; justify-content: center; background: rgba(0, 0, 0, 0.25); padding: 10px; border-radius: 16px; }
-#card-preview-canvas { width: 100%; max-width: 270px; height: auto; border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); display: block; }
+
+.theme-preview-wrap,
+.siamsi-preview-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 10px;
+  border-radius: 16px;
+}
+#card-preview-img,
+#siamsi-result-img {
+  width: 100%;
+  max-width: 280px;
+  max-height: 48vh;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  display: block;
+}
 
 /* โครงสร้าง Modal */
 .modal-overlay {
@@ -234,7 +265,7 @@ button { cursor: pointer; border: none; transition: all 0.2s ease; }
   overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.7);
 }
 .modal-header { padding: 16px 22px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; }
-.modal-header h3 { font-size: 1.05rem; color: var(--gold); }
+.modal-header h3 { font-size: 1.05rem; color: var(--gold); padding-right: 28px; }
 .modal-body { display: grid; grid-template-columns: 330px 1fr; gap: 20px; padding: 20px; overflow-y: auto; }
 
 .preview-column { display: flex; flex-direction: column; gap: 12px; }
@@ -302,9 +333,9 @@ input:focus, textarea:focus { border-color: var(--gold); }
 .search-item-wish { font-size: 0.82rem; color: #e2e8f0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .search-empty { text-align: center; color: var(--text-muted); padding: 24px 0; font-size: 0.88rem; }
 
-.help-modal-box { max-width: 520px; }
-.help-body { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
-.help-steps { padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 0.88rem; line-height: 1.55; color: #e2e8f0; }
+.help-modal-box { max-width: 540px; max-height: 88vh; }
+.help-body { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.help-steps { padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 0.86rem; line-height: 1.55; color: #e2e8f0; }
 .help-steps strong { color: var(--gold); }
 
 .admin-login-box { max-width: 390px; }
@@ -341,8 +372,8 @@ input:focus, textarea:focus { border-color: var(--gold); }
 /* ==========================================
    หน้าต่างเสี่ยงเซียมซี 2570
    ========================================== */
-.siamsi-box { max-width: 440px; }
-.siamsi-body { padding: 20px; display: flex; flex-direction: column; align-items: center; text-align: center; overflow-y: auto; }
+.siamsi-box { max-width: 440px; max-height: 92vh; }
+.siamsi-body { padding: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; overflow-y: auto; }
 .siamsi-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; padding: 10px 0; }
 .siamsi-cup { position: relative; width: 120px; height: 175px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 .siamsi-cup.shaking { animation: cupShake 0.14s infinite ease-in-out; }
@@ -380,24 +411,8 @@ input:focus, textarea:focus { border-color: var(--gold); }
   box-shadow: 0 8px 20px rgba(230, 57, 70, 0.45);
 }
 .btn-siamsi-shake:disabled { opacity: 0.65; cursor: not-allowed; }
-
-.siamsi-result { width: 100%; display: flex; flex-direction: column; gap: 14px; }
-.siamsi-paper {
-  background: linear-gradient(155deg, #fffdf5, #fff2d6); color: #1d3557;
-  border: 2px solid #ffd166; border-radius: 18px; padding: 18px; text-align: left;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
-}
-.siamsi-paper-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.siamsi-num-badge { background: #c1121f; color: #fff; font-weight: 600; font-size: 0.8rem; padding: 3px 12px; border-radius: 99px; }
-.siamsi-level { font-size: 0.85rem; }
-.siamsi-paper h4 { color: #c1121f; font-size: 1.05rem; margin-bottom: 8px; }
-.siamsi-desc { font-size: 0.9rem; line-height: 1.6; color: #334155; margin-bottom: 12px; }
-.siamsi-meta {
-  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-  padding-top: 10px; border-top: 1px dashed rgba(193, 18, 31, 0.25); font-size: 0.82rem; color: #475569;
-}
-.siamsi-meta strong { color: #1b8a5a; }
-.siamsi-actions { display: flex; flex-direction: column; gap: 8px; }
+.siamsi-result { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.siamsi-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 
 /* ==========================================
    หน้าต่างโฟโต้บูธ 2570 (รองรับ 1 / 2 / 3 ภาพ)
@@ -555,21 +570,28 @@ input:focus, textarea:focus { border-color: var(--gold); }
 .pb-result-wrap {
   width: 100%;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
+  gap: 8px;
   background: rgba(0, 0, 0, 0.32);
   padding: 12px;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
-#pb-result-canvas {
-  max-height: 48vh;
+#pb-result-img {
+  max-height: 46vh;
   max-width: 100%;
   width: auto;
   height: auto;
   border-radius: 10px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
   display: block;
+}
+.pb-save-tip {
+  font-size: 0.76rem;
+  color: #fff3b0;
+  text-align: center;
 }
 
 .pb-templates {
@@ -622,6 +644,44 @@ input:focus, textarea:focus { border-color: var(--gold); }
   gap: 8px;
 }
 
+/* หน้าต่างช่วยบันทึกรูปภาพสำหรับมือถือ / เปิดผ่าน LINE / Facebook */
+.save-img-box { max-width: 430px; max-height: 92vh; }
+.save-img-body {
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  overflow-y: auto;
+}
+.save-img-guide {
+  font-size: 0.85rem;
+  color: #fff3b0;
+  text-align: center;
+  line-height: 1.5;
+  background: rgba(255, 209, 102, 0.12);
+  border: 1px dashed rgba(255, 209, 102, 0.45);
+  padding: 10px 12px;
+  border-radius: 12px;
+  width: 100%;
+}
+.save-img-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 10px;
+  border-radius: 14px;
+}
+#save-img-preview {
+  max-height: 56vh;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  display: block;
+}
+
 /* หน้าจอโหลด */
 .loading-overlay {
   position: fixed; inset: 0; z-index: 100; background: rgba(5, 13, 20, 0.92);
@@ -664,63 +724,4 @@ input:focus, textarea:focus { border-color: var(--gold); }
   .modal-overlay { padding: 8px; }
   .modal-container { max-height: 94vh; border-radius: 18px; }
   .modal-body { padding: 14px; gap: 14px; }
-}
-/* อัปเกรดพรีวิวรูปโฟโต้บูธแบบ <img> และหน้าต่างช่วยเซฟบนมือถือ */
-.pb-result-wrap {
-  flex-direction: column;
-  gap: 8px;
-}
-#pb-result-img {
-  max-height: 46vh;
-  max-width: 100%;
-  width: auto;
-  height: auto;
-  border-radius: 10px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
-  display: block;
-  -webkit-touch-callout: default !important;
-  user-select: auto;
-}
-.pb-save-tip {
-  font-size: 0.76rem;
-  color: #fff3b0;
-  text-align: center;
-}
-.save-img-box { max-width: 430px; max-height: 92vh; }
-.save-img-body {
-  padding: 14px 18px 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  overflow-y: auto;
-}
-.save-img-guide {
-  font-size: 0.85rem;
-  color: #fff3b0;
-  text-align: center;
-  line-height: 1.5;
-  background: rgba(255, 209, 102, 0.12);
-  border: 1px dashed rgba(255, 209, 102, 0.45);
-  padding: 10px 12px;
-  border-radius: 12px;
-  width: 100%;
-}
-.save-img-wrap {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.3);
-  padding: 10px;
-  border-radius: 14px;
-}
-#save-img-preview {
-  max-height: 56vh;
-  max-width: 100%;
-  width: auto;
-  height: auto;
-  border-radius: 10px;
-  display: block;
-  -webkit-touch-callout: default !important;
-  user-select: auto;
 }

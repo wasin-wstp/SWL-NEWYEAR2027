@@ -194,7 +194,7 @@
           <li><strong>หมุนและซูมต้นไม้ 3 มิติ:</strong> ใช้นิ้วลากเพื่อหมุนดูรอบต้นไม้ และถ่าง/หุบนิ้วเพื่อซูมเข้า-ออก</li>
           <li><strong>อ่านและส่งหัวใจ:</strong> แตะที่ลูกบอลบนต้นไม้ หรือกดปุ่ม <strong>🎲 สุ่มอ่าน</strong> สามารถกด ❤️ ส่งกำลังใจ และกด <strong>📸 เซฟรูปการ์ด</strong> เลือกธีมสีแชร์ลง LINE ได้</li>
           <li><strong>ออกแบบและแขวนคำอวยพร:</strong> กดปุ่มสีแดง <strong>✨ ออกแบบและแขวนคำอวยพร</strong> เลือกสถานะ รูปทรง 16 แบบ พื้นผิว สีลวดลาย หรือวาดลายเอง แล้วรับการ์ดของขวัญปีใหม่ 2570</li>
-          <li><strong>เสี่ยงเซียมซี & โฟโต้บูธ:</strong> กดปุ่ม <strong>🎋 เซียมซี</strong> และ <strong>📸 โฟโต้บูธ</strong> มุมบนซ้าย เพื่อเสี่ยงทายดวงปี 2570 หรือถ่ายภาพคู่กรอบคริสต์มาส รพ.ศรีวิไล</li>
+          <li><strong>เสี่ยงเซียมซี & โฟโต้บูธ:</strong> กดปุ่ม <strong>🎋 เซียมซี</strong> และ <strong>📸 โฟโต้บูธ</strong> มุมบนซ้าย เพื่อเสี่ยงทายดวงปี 2570 หรือถ่ายภาพสตริป 1/2/3 ช็อตคู่กรอบ รพ.ศรีวิไล</li>
           <li><strong>เปิดเพลงคลอ & จอทีวี:</strong> กดปุ่ม <strong>🎵</strong> มุมล่างซ้ายเพื่อเลือกฟังเพลงจาก YouTube และกด <strong>📺 จอทีวี</strong> มุมบนขวาสำหรับเปิดโชว์ขึ้นหน้าจอใหญ่</li>
         </ol>
         <button type="button" class="btn-submit" onclick="closeHelpModal()">เข้าใจแล้ว เริ่มสนุกเลย! 🎄</button>
@@ -432,7 +432,7 @@
     </div>
   </div>
 
-<!-- หน้าต่างโฟโต้บูธคริสต์มาส & ปีใหม่ 2570 (รองรับ 1 / 2 / 3 ภาพ) -->
+  <!-- หน้าต่างโฟโต้บูธคริสต์มาส & ปีใหม่ 2570 (รองรับ 1 / 2 / 3 ภาพ) -->
   <div id="photobooth-modal" class="modal-overlay hidden">
     <div class="modal-container pb-box">
       <div class="modal-header">
@@ -441,7 +441,6 @@
       </div>
 
       <div class="pb-body">
-        <!-- 1. เลือกรูปแบบจำนวนภาพ (Layout) -->
         <div class="pb-section-label">1. เลือกรูปแบบเลย์เอาต์</div>
         <div class="pb-layouts" id="pb-layout-options">
           <button type="button" class="opt-btn active" data-layout="strip3" onclick="selectPbLayout('strip3')">🎞️ 3 ภาพ (สตริป)</button>
@@ -450,11 +449,10 @@
           <button type="button" class="opt-btn" data-layout="single" onclick="selectPbLayout('single')">📷 1 ภาพเดี่ยว</button>
         </div>
 
-        <!-- พื้นที่กล้องสด (ซ่อนเมื่อเข้าหน้าพรีวิวผลลัพธ์) -->
         <div id="pb-camera-wrap" class="pb-camera-wrap">
           <div id="pb-stage" class="pb-stage mode-multi">
             <video id="pb-video" autoplay playsinline muted></video>
-            <canvas id="pb-overlay-canvas" width="900" height="1200"></canvas>
+            <canvas id="pb-overlay-canvas" width="800" height="600"></canvas>
             <div id="pb-shot-badge" class="pb-shot-badge">📸 ช็อตที่ 1 / 3</div>
             <div id="pb-countdown" class="pb-countdown hidden">3</div>
             <div id="pb-flash" class="pb-flash"></div>
@@ -466,19 +464,16 @@
             </div>
           </div>
 
-          <!-- แถบภาพย่อยที่ถ่ายแล้ว (แสดงเฉพาะโหมดหลายภาพ) -->
           <div id="pb-thumbs-bar" class="pb-thumbs-bar">
             <div id="pb-thumbs-list" class="pb-thumbs-list"></div>
             <button type="button" id="btn-pb-undo" class="btn-mini hidden" onclick="undoLastPbShot()">↩️ ลบรูปล่าสุด</button>
           </div>
         </div>
 
-        <!-- พื้นที่แสดงภาพสตริปที่ประกอบเสร็จแล้ว -->
         <div id="pb-result-wrap" class="pb-result-wrap hidden">
           <canvas id="pb-result-canvas"></canvas>
         </div>
 
-        <!-- 2. เลือกโทนสีเทมเพลต (เปลี่ยนได้ทั้งก่อนถ่ายและหลังถ่ายเสร็จ) -->
         <div class="pb-section-label">2. เลือกโทนสีกรอบเทมเพลต</div>
         <div class="pb-templates" id="pb-template-options">
           <button type="button" class="opt-btn active" data-frame="midnight" onclick="selectPbFrame('midnight')">🌌 น้ำเงินดาวทอง</button>
@@ -488,7 +483,6 @@
           <button type="button" class="opt-btn" data-frame="santa" onclick="selectPbFrame('santa')">🎅 เขียวสนซานต้า</button>
         </div>
 
-        <!-- แถบปุ่มตอนกำลังถ่าย -->
         <div id="pb-live-controls" class="pb-controls">
           <button type="button" class="btn-pb-tool" onclick="switchPbCamera()" title="สลับกล้องหน้า/หลัง">🔄 สลับกล้อง</button>
           <button type="button" class="btn-pb-tool active" id="btn-pb-timer" onclick="togglePbTimer()" title="ตั้งเวลานับถอยหลัง 3 วินาที">⏱️ 3วิ: เปิด</button>
@@ -496,7 +490,6 @@
           <button type="button" class="btn-pb-tool" onclick="document.getElementById('pb-file-input').click()" title="เลือกรูปจากเครื่อง">🖼️ เลือกรูป</button>
         </div>
 
-        <!-- แถบปุ่มหลังถ่ายเสร็จ -->
         <div id="pb-result-controls" class="pb-controls hidden">
           <button type="button" class="btn-secondary-dark" onclick="retakePbPhoto()">🔄 ถ่ายใหม่ทั้งหมด</button>
           <button type="button" class="btn-submit" onclick="downloadPbPhoto()">📥 บันทึกรูป PNG</button>
@@ -506,6 +499,7 @@
       </div>
     </div>
   </div>
+
   <!-- หน้าจอโหลดพร้อมโลโก้ รพ.ศรีวิไล -->
   <div id="loading-overlay" class="loading-overlay">
     <img src="https://i.postimg.cc/GhpDdJ81/Sriwilai-logo-No-BG.png" alt="รพ.ศรีวิไล" class="loading-logo">

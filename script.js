@@ -160,7 +160,7 @@ function closeSaveImageModal() {
 function canvasToBlobAsync(canvas) {
   return new Promise(function(resolve) {
     if (canvas.toBlob) {
-      canvas.toBlob(function(blob) { resolve(blob); }, 'image/png');
+      canvas.toBlob(function(blob) { resolve(blob); }, 'image/jpeg', 0.92);
     } else {
       resolve(null);
     }
@@ -168,12 +168,13 @@ function canvasToBlobAsync(canvas) {
 }
 
 async function smartSaveCanvas(canvas, filename, shareTitle) {
-  const dataUrl = canvas.toDataURL('image/png');
+  const jpgName = String(filename || 'SWL-2570.jpg').replace(/\.png$/i, '.jpg');
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
   const blob = await canvasToBlobAsync(canvas);
 
   if (blob && isMobileDevice() && !isInAppBrowser() && navigator.share && navigator.canShare) {
     try {
-      const file = new File([blob], filename, { type: 'image/png' });
+      const file = new File([blob], jpgName, { type: 'image/jpeg' });
       if (navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
@@ -193,7 +194,7 @@ async function smartSaveCanvas(canvas, filename, shareTitle) {
 
   try {
     const link = document.createElement('a');
-    link.download = filename;
+    link.download = jpgName;
     if (blob) {
       const objUrl = URL.createObjectURL(blob);
       link.href = objUrl;
@@ -211,7 +212,6 @@ async function smartSaveCanvas(canvas, filename, shareTitle) {
     openSaveImageModal(dataUrl);
   }
 }
-
 window.addEventListener('DOMContentLoaded', function() {
   const loadingText = document.getElementById('loading-text');
   try {
@@ -1007,7 +1007,7 @@ function renderWishCardCanvas(canvas, data, themeKey, onDone) {
     fillTextCentered(ctx, '🎁 กิจกรรมต้นคริสต์มาส 3 มิติ รพ.ศรีวิไล 2570', 450, 1014, 510);
 
     const previewImg = document.getElementById('card-preview-img');
-    if (previewImg) previewImg.src = canvas.toDataURL('image/png');
+    if (previewImg) previewImg.src = canvas.toDataURL('image/jpeg', 0.92);
     if (typeof onDone === 'function') onDone();
   }
 
@@ -1632,7 +1632,7 @@ async function renderSiamsiCanvas(s) {
   fillTextCentered(ctx, '✨ สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ รพ.ศรีวิไล 2570 ✨', 450, 1085, 780);
 
   const imgEl = document.getElementById('siamsi-result-img');
-  if (imgEl) imgEl.src = canvas.toDataURL('image/png');
+  if (imgEl) imgEl.src = canvas.toDataURL('image/jpeg', 0.92);
   return canvas;
 }
 
@@ -2281,7 +2281,7 @@ async function renderPbFinalCanvas() {
   }
 
   const resImg = document.getElementById('pb-result-img');
-  if (resImg) resImg.src = resCanvas.toDataURL('image/png');
+  if (resImg) resImg.src = resCanvas.toDataURL('image/jpeg', 0.92);
 }
 
 function drawSingleFrame(ctx, frameKey, logoImg) {

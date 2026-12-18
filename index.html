@@ -6,7 +6,7 @@
   <title>สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ รพ.ศรีวิไล 2570</title>
   <link rel="icon" type="image/png" href="https://i.postimg.cc/GhpDdJ81/Sriwilai-logo-No-BG.png">
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=5">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
@@ -172,32 +172,35 @@
         </div>
 
         <div class="theme-preview-wrap">
-          <canvas id="card-preview-canvas" width="900" height="1120"></canvas>
+          <img id="card-preview-img" class="savable-img" alt="พรีวิวการ์ดคำอวยพร">
+          <canvas id="card-preview-canvas" width="900" height="1120" class="hidden"></canvas>
+          <p class="pb-save-tip">👆 แตะค้างที่รูปภาพเพื่อบันทึกลงแกลเลอรี หรือกดปุ่มด้านล่าง</p>
         </div>
 
         <button type="button" class="btn-submit" onclick="downloadWishCardPNG()">
-          📥 ดาวน์โหลดรูปการ์ด PNG
+          💾 บันทึก / แชร์รูปการ์ด PNG
         </button>
       </div>
     </div>
   </div>
 
-  <!-- หน้าต่างคำแนะนำวิธีร่วมสนุก -->
+  <!-- หน้าต่างคำแนะนำวิธีร่วมสนุก (อัปเดตครบทุกกิจกรรม v5) -->
   <div id="help-modal" class="modal-overlay hidden">
     <div class="modal-container help-modal-box">
       <div class="modal-header">
-        <h3>❓ วิธีร่วมสนุกกิจกรรมต้นคริสต์มาส 3 มิติ</h3>
+        <h3>❓ วิธีร่วมสนุกกิจกรรมปีใหม่ 2570 รพ.ศรีวิไล</h3>
         <button class="close-btn" onclick="closeHelpModal()">✕</button>
       </div>
       <div class="help-body">
         <ol class="help-steps">
-          <li><strong>หมุนและซูมต้นไม้ 3 มิติ:</strong> ใช้นิ้วลากเพื่อหมุนดูรอบต้นไม้ และถ่าง/หุบนิ้วเพื่อซูมเข้า-ออก</li>
-          <li><strong>อ่านและส่งหัวใจ:</strong> แตะที่ลูกบอลบนต้นไม้ หรือกดปุ่ม <strong>🎲 สุ่มอ่าน</strong> สามารถกด ❤️ ส่งกำลังใจ และกด <strong>📸 เซฟรูปการ์ด</strong> เลือกธีมสีแชร์ลง LINE ได้</li>
-          <li><strong>ออกแบบและแขวนคำอวยพร:</strong> กดปุ่มสีแดง <strong>✨ ออกแบบและแขวนคำอวยพร</strong> เลือกสถานะ รูปทรง 16 แบบ พื้นผิว สีลวดลาย หรือวาดลายเอง แล้วรับการ์ดของขวัญปีใหม่ 2570</li>
-          <li><strong>เสี่ยงเซียมซี & โฟโต้บูธ:</strong> กดปุ่ม <strong>🎋 เซียมซี</strong> และ <strong>📸 โฟโต้บูธ</strong> มุมบนซ้าย เพื่อเสี่ยงทายดวงปี 2570 หรือถ่ายภาพสตริป 1/2/3 ช็อตคู่กรอบ รพ.ศรีวิไล</li>
-          <li><strong>เปิดเพลงคลอ & จอทีวี:</strong> กดปุ่ม <strong>🎵</strong> มุมล่างซ้ายเพื่อเลือกฟังเพลงจาก YouTube และกด <strong>📺 จอทีวี</strong> มุมบนขวาสำหรับเปิดโชว์ขึ้นหน้าจอใหญ่</li>
+          <li><strong>🎄 หมุนชมต้นคริสต์มาส 3 มิติ & อ่านคำอวยพร:</strong> ใช้นิ้วลากหมุนรอบต้นไม้ หรือถ่าง/หุบนิ้วเพื่อซูม แตะที่ของตกแต่งหรือกด <strong>🎲 สุ่มอ่าน</strong> เพื่ออ่านคำอวยพร กด <strong>❤️</strong> ส่งกำลังใจ หรือกด <strong>🔍</strong> ค้นหาชื่อ/แผนกได้</li>
+          <li><strong>✨ ออกแบบและแขวนคำอวยพร:</strong> กดปุ่มสีแดงด้านล่าง เลือกสถานะ (เจ้าหน้าที่/ประชาชน) แต่งของตกแต่ง 16 รูปทรง เลือกพื้นผิว สี ลวดลาย หรือวาดลายเอง พิมพ์คำอวยพรแล้วแขวนขึ้นต้นไม้ พร้อมรับการ์ดของขวัญปีใหม่ 2570</li>
+          <li><strong>🎋 เสี่ยงเซียมซีมงคล 2570:</strong> กดปุ่ม <strong>🎋 เซียมซี</strong> มุมบนซ้าย ตั้งจิตอธิษฐานแล้วกดเขย่ากระบอกเซียมซี รับคำทำนาย สีมงคล และเลขนำโชคในรูปแบบใบเซียมซีสวยๆ</li>
+          <li><strong>📸 โฟโต้บูธ 2570 (1 / 2 / 3 ช็อต):</strong> กดปุ่ม <strong>📸 โฟโต้บูธ</strong> มุมบนซ้าย เลือกเลย์เอาต์แบบ 1 ภาพเดี่ยว, 2 ภาพ, สตริป 3 ภาพ หรือ 3 ภาพป้ายคั่นกลาง คู่กรอบ 5 โทนสี (เปิดนับถอยหลัง 3 วิถ่ายรัวอัตโนมัติ หรือกดเลือกรูปจากเครื่องก็ได้)</li>
+          <li><strong>💾 วิธีบันทึกรูปลงแกลเลอรีมือถือ:</strong> สำหรับรูปการ์ดคำอวยพร ใบเซียมซี และรูปโฟโต้บูธ สามารถ <strong>แตะค้างที่รูปภาพประมาณ 1 วินาที > เลือก "บันทึกรูปภาพ"</strong> หรือกดปุ่ม <strong>💾 บันทึก / แชร์รูป</strong> ด้านล่างได้เลย (รองรับทั้ง iPhone, Android, LINE และ Facebook)</li>
+          <li><strong>🎵 เพลงคลอ & 📺 โหมดจอทีวี:</strong> กดปุ่ม <strong>🎵</strong> มุมล่างซ้ายเพื่อเลือกเปิดเพลงจาก YouTube หรือกล่องดนตรี และกด <strong>📺 จอทีวี</strong> มุมบนขวาเพื่อเปิดโชว์คำอวยพรพร้อม QR Code บนหน้าจอใหญ่</li>
         </ol>
-        <button type="button" class="btn-submit" onclick="closeHelpModal()">เข้าใจแล้ว เริ่มสนุกเลย! 🎄</button>
+        <button type="button" class="btn-submit" onclick="closeHelpModal()">เข้าใจแล้ว เริ่มสนุกเลย! 🎄✨</button>
       </div>
     </div>
   </div>
@@ -410,21 +413,14 @@
         </div>
 
         <div id="siamsi-result-stage" class="siamsi-result hidden">
-          <div class="siamsi-paper">
-            <div class="siamsi-paper-top">
-              <span class="siamsi-num-badge" id="siamsi-num">ใบที่ 1</span>
-              <span class="siamsi-level" id="siamsi-level">⭐⭐⭐⭐⭐</span>
-            </div>
-            <h4 id="siamsi-title"></h4>
-            <p id="siamsi-desc" class="siamsi-desc"></p>
-            <div class="siamsi-meta">
-              <span>🎨 สีมงคล: <strong id="siamsi-color"></strong></span>
-              <span>🍀 เลขนำโชค: <strong id="siamsi-luckynum"></strong></span>
-            </div>
+          <div class="siamsi-preview-wrap">
+            <img id="siamsi-result-img" class="savable-img" alt="ใบเซียมซีมงคล 2570">
+            <canvas id="siamsi-canvas" width="900" height="1200" class="hidden"></canvas>
+            <p class="pb-save-tip">👆 แตะค้างที่ใบเซียมซีเพื่อบันทึกลงแกลเลอรี หรือกดปุ่มด้านล่าง</p>
           </div>
 
           <div class="siamsi-actions">
-            <button type="button" class="btn-submit" onclick="downloadSiamsiPNG()">📥 เซฟใบเซียมซี (PNG)</button>
+            <button type="button" class="btn-submit" onclick="downloadSiamsiPNG()">💾 บันทึก / แชร์ใบเซียมซี (PNG)</button>
             <button type="button" class="btn-secondary-dark" onclick="resetSiamsi()">🔄 เสี่ยงอีกครั้ง</button>
           </div>
         </div>
@@ -471,7 +467,9 @@
         </div>
 
         <div id="pb-result-wrap" class="pb-result-wrap hidden">
-          <canvas id="pb-result-canvas"></canvas>
+          <img id="pb-result-img" class="savable-img" alt="ภาพโฟโต้บูธ รพ.ศรีวิไล 2570">
+          <canvas id="pb-result-canvas" class="hidden"></canvas>
+          <p class="pb-save-tip">👆 แตะค้างที่รูปภาพเพื่อบันทึกลงแกลเลอรี หรือกดปุ่มด้านล่าง</p>
         </div>
 
         <div class="pb-section-label">2. เลือกโทนสีกรอบเทมเพลต</div>
@@ -492,10 +490,27 @@
 
         <div id="pb-result-controls" class="pb-controls hidden">
           <button type="button" class="btn-secondary-dark" onclick="retakePbPhoto()">🔄 ถ่ายใหม่ทั้งหมด</button>
-          <button type="button" class="btn-submit" onclick="downloadPbPhoto()">📥 บันทึกรูป PNG</button>
+          <button type="button" class="btn-submit" onclick="downloadPbPhoto()">💾 บันทึก / แชร์รูป</button>
         </div>
 
         <input type="file" id="pb-file-input" accept="image/*" multiple class="hidden" onchange="handlePbFileUpload(event)">
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างช่วยบันทึกรูปภาพสำหรับมือถือ / เปิดผ่าน LINE / Facebook -->
+  <div id="save-image-modal" class="modal-overlay hidden">
+    <div class="modal-container save-img-box">
+      <div class="modal-header">
+        <h3>💾 บันทึกรูปภาพลงแกลเลอรี</h3>
+        <button class="close-btn" onclick="closeSaveImageModal()">✕</button>
+      </div>
+      <div class="save-img-body">
+        <p class="save-img-guide">👆 <strong>แตะค้างที่รูปภาพด้านล่างประมาณ 1 วินาที</strong><br>แล้วเลือก <strong>"บันทึกรูปภาพ"</strong> (Save to Photos)</p>
+        <div class="save-img-wrap">
+          <img id="save-img-preview" class="savable-img" alt="รูปภาพพร้อมบันทึก">
+        </div>
+        <button type="button" class="btn-secondary-dark" onclick="closeSaveImageModal()">ปิดหน้าต่าง</button>
       </div>
     </div>
   </div>
@@ -507,6 +522,6 @@
     <p id="loading-text">กำลังจัดเตรียมต้นคริสต์มาส รพ.ศรีวิไล 2570...</p>
   </div>
 
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>

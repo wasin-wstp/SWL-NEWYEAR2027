@@ -160,7 +160,7 @@ function closeSaveImageModal() {
 function canvasToBlobAsync(canvas) {
   return new Promise(function(resolve) {
     if (canvas.toBlob) {
-      canvas.toBlob(function(blob) { resolve(blob); }, 'image/jpeg', 0.92);
+      canvas.toBlob(function(blob) { resolve(blob); }, 'image/jpeg', 0.95);
     } else {
       resolve(null);
     }
@@ -169,7 +169,7 @@ function canvasToBlobAsync(canvas) {
 
 async function smartSaveCanvas(canvas, filename, shareTitle) {
   const jpgName = String(filename || 'SWL-2570.jpg').replace(/\.png$/i, '.jpg');
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
   const blob = await canvasToBlobAsync(canvas);
 
   if (blob && isMobileDevice() && !isInAppBrowser() && navigator.share && navigator.canShare) {
@@ -1007,7 +1007,7 @@ function renderWishCardCanvas(canvas, data, themeKey, onDone) {
     fillTextCentered(ctx, '🎁 กิจกรรมต้นคริสต์มาส 3 มิติ รพ.ศรีวิไล 2570', 450, 1014, 510);
 
     const previewImg = document.getElementById('card-preview-img');
-    if (previewImg) previewImg.src = canvas.toDataURL('image/jpeg', 0.92);
+    if (previewImg) previewImg.src = canvas.toDataURL('image/jpeg', 0.95);
     if (typeof onDone === 'function') onDone();
   }
 
@@ -1632,7 +1632,7 @@ async function renderSiamsiCanvas(s) {
   fillTextCentered(ctx, '✨ สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ รพ.ศรีวิไล 2570 ✨', 450, 1085, 780);
 
   const imgEl = document.getElementById('siamsi-result-img');
-  if (imgEl) imgEl.src = canvas.toDataURL('image/jpeg', 0.92);
+  if (imgEl) imgEl.src = canvas.toDataURL('image/jpeg', 0.95);
   return canvas;
 }
 
@@ -1988,8 +1988,8 @@ async function triggerPbCapture() {
 function captureOneShotFromVideo() {
   const video = document.getElementById('pb-video');
   const isSingle = pbSelectedLayout === 'single';
-  const rawW = isSingle ? 900 : 960;
-  const rawH = isSingle ? 1200 : 720;
+  const rawW = isSingle ? 1200 : 1280;
+  const rawH = isSingle ? 1600 : 960;
 
   const rawCanvas = document.createElement('canvas');
   rawCanvas.width = rawW;
@@ -2198,9 +2198,14 @@ async function renderPbFinalCanvas() {
 
   const cfg = PB_LAYOUT_CONFIG[pbSelectedLayout] || PB_LAYOUT_CONFIG.strip3;
   const theme = PB_THEMES[pbSelectedFrame] || PB_THEMES.midnight;
-  resCanvas.width = cfg.w;
-  resCanvas.height = cfg.h;
+  const scale = 2; // ขยายความละเอียด 2 เท่า (สตริป 3 ภาพ = 1200x3600 px)
+
+  resCanvas.width = cfg.w * scale;
+  resCanvas.height = cfg.h * scale;
   const ctx = resCanvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, cfg.w, cfg.h);
 
   if (pbSelectedLayout === 'single') {
@@ -2281,7 +2286,7 @@ async function renderPbFinalCanvas() {
   }
 
   const resImg = document.getElementById('pb-result-img');
-  if (resImg) resImg.src = resCanvas.toDataURL('image/jpeg', 0.92);
+  if (resImg) resImg.src = resCanvas.toDataURL('image/jpeg', 0.95);
 }
 
 function drawSingleFrame(ctx, frameKey, logoImg) {
